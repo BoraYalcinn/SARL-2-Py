@@ -1,0 +1,32 @@
+name: build
+
+# Runs on every push and PR so a broken build (grammar error, CMake
+# regression, etc.) is caught before it lands on main instead of being
+# discovered weeks later during the oral defense prep.
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK (for the antlr4 tool jar)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download ANTLR4 tool jar
+        run: |
+          mkdir -p third_party
+          curl -fsSL -o third_party/antlr.jar \
+            https://www.antlr.org/download/antlr-4.13.2-complete.jar
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --parallel
