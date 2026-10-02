@@ -23,7 +23,7 @@ std::any ASTBuilder::visitSarlField(SARLParser::SarlFieldContext *context){
     }
     if(context->init){
         auto initResult = visit(context -> init);
-        resultField->init = std::any_cast<std::unique_ptr<Expression>>(std::move(initResult));
+        resultField->init = std::any_cast<std::shared_ptr<Expression>>(std::move(initResult));
     }
     return resultField;
 }
