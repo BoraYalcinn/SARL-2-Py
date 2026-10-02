@@ -19,6 +19,13 @@ does the following:
     - SARLParser.h (created by ANTLR)
     - SARLVisitor.h (also created by ANTLR)
 
+
+    I wanted to point out one point that seemed important to me because it was an error that I've faced during compilation time and also during CI
+as you guys can see instead of unique_ptr we have used shared_ptr below and the reason behind is that because ANTLR'S any class requiered for our 
+object to be copiable and unfourtanetly unique_ptr doesn't allow that but we also need our pointers to be smart and delete their selves after being used
+for efficient memory use and thats basically the reason why we have used shared_ptr during this implementation ! and the same goes for the ASTBuilder.cpp 
+
+
 */
 #pragma once
 #include <optional>
@@ -26,8 +33,9 @@ does the following:
 #include <string>
 #include <vector>
 
-
-// ==== Expression Struct and its Children ====
+// ==================================================
+// === Expression Context Struct and its Children ===
+// ==================================================
 struct Expression{
     virtual ~Expression() = default;
 };
@@ -38,14 +46,9 @@ struct Comparison : Expression{
     std::shared_ptr<Expression> right;
 };
 
-
 struct Or : Expression{
     std::shared_ptr<Expression> left;
     std::shared_ptr<Expression> right;
-};
-
-struct PrimaryExpression : Expression{
-    std::shared_ptr<Expression> left;
 };
 
 struct And : Expression{
@@ -86,13 +89,83 @@ struct MethodCall : Expression{
     std::string methodName;
     std::vector<std::shared_ptr<Expression>> args;
 };
-// ============================================
+// ==================================================
+// ===== Parse Rule Context and its Children ========
+// ==================================================
+struct Identifier : Expression{
+    std::string name;
+};
 
-using QualifiedName = std::vector<std::string>;
+struct IntLiteral : Expression{
+    int value;
+};
+
+struct StringLiteral : Expression{
+    std::string value;
+};
+
+struct BoolLiteral : Expression{
+    bool value;
+};
+
+struct QualifiedName{
+    std::vector<std::string> qualifiedName;
+};
+
+struct PackageDecl{
+    QualifiedName packageQualifiedName;
+};
+
+struct ImportDecl{
+    QualifiedName importQualifiedName;
+};
+
+struct TopLevelType {
+    virtual ~TopLevelType() = default;
+};
+
+struct FileToBeCompiled {
+    std::optional<PackageDecl> package;
+    std::vector<ImportDecl> imports;
+    std::vector<std::shared_ptr<TopLevelType>> types;
+};
+
+struct Param{
+    std::string name;
+    QualifiedName type;     
+    std::shared_ptr<Expression> defaultValue;
+};
+
+struct Statement {
+    virtual ~Statement() = default;
+};
+
+struct Block {
+    std::vector<std::shared_ptr<Statement>> statements;
+};
+
+struct IfStatement : Statement {
+    std::shared_ptr<Expression> condition;
+    Block thenBranch;                 
+    std::optional<Block> elseBranch;  
+};
+
+struct WhileStatement : Statement{
+    std::shared_ptr<Expression> condition;
+    Block block;
+};
+
+struct ForStatement :  Statement{
+    std::string var;        
+    QualifiedName type;
+    Block body;
+};
 
 struct SarlField{
     bool isMutable; // var (true), val (false)
     std::string name;
-    std::optional<QualifiedName> type;
+    QualifiedName type;
     std::shared_ptr<Expression> init;
 };
+
+// ==================================================
