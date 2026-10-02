@@ -164,7 +164,7 @@ struct ForStatement :  Statement{
 struct SarlField{
     bool isMutable; // var (true), val (false)
     std::string name;
-    QualifiedName type;
+    std::optional<QualifiedName> type;
     std::shared_ptr<Expression> init;
 };
 

@@ -6,7 +6,7 @@
 std::any ASTBuilder::visitQualifiedName(SARLParser::QualifiedNameContext *context) {
     QualifiedName result;
     for (auto *idToken : context->IDENTIFIER()) {
-        result.push_back(idToken->getText());
+        result.qualifiedName.push_back(idToken->getText());
     }
     return result; 
 }
