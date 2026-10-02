@@ -26,7 +26,13 @@ jobs:
             https://www.antlr.org/download/antlr-4.13.2-complete.jar
 
       - name: Configure
-        run: cmake -S . -B build
+        # Release (not the local default Debug) keeps object files and
+        # memory use down — debug info on antlr4_runtime's template-heavy
+        # sources is what runs the free runner out of RAM below.
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: cmake --build build --parallel
+        # Capped at 2 parallel jobs: antlr4_runtime's TUs are heavy enough
+        # that unrestricted --parallel (one cc1plus per core) exceeds the
+        # runner's RAM and gets a compiler process OOM-killed mid-build.
+        run: cmake --build build --parallel 2
