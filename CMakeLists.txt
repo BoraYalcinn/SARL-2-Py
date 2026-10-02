@@ -19,12 +19,17 @@ endif()
 # ---------------------------------------------------------------------------
 include(FetchContent)
 
-# antlr4_runtime's own CMakeLists (runtime/Cpp) fetches googletest for its
-# internal unit tests, pinned to an old version whose cmake_minimum_required
-# modern CMake (>=4.0) rejects outright ("Compatibility with CMake < 3.5 has
-# been removed"). This policy floor tells CMake to keep evaluating such
-# subprojects under pre-3.5 policy behavior instead of hard-erroring.
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+# antlr4_runtime's own CMakeLists (runtime/Cpp/runtime/CMakeLists.txt) has
+# `option(ANTLR_BUILD_CPP_TESTS "Build C++ tests." ON)` — ON by default. Left
+# alone, it fetches and builds googletest plus its own internal test suite
+# every time we pull in the runtime, even though we only need antlr4_static.
+# That's wasted build time/memory (it's what overloaded the free GitHub
+# Actions runner and got the job killed), and that googletest version's old
+# cmake_minimum_required also fails outright on modern CMake. Force both off
+# before FetchContent pulls the runtime in, and build only the static lib —
+# we don't use the shared one.
+set(ANTLR_BUILD_CPP_TESTS OFF CACHE BOOL "" FORCE)
+set(ANTLR_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 
 set(ANTLR4_TAG "4.13.2") # keep in sync with the antlr4 tool jar version used below
 
