@@ -5,6 +5,56 @@
 
 class ASTBuilder : public SARLBaseVisitor {
 public:
+
+    // === Expressions ===
+    std::any visitComparison(SARLParser::ComparisonContext *context) override;
+    std::any visitOr(SARLParser::OrContext *context) override;
+    std::any visitPrimaryExpr(SARLParser::PrimaryExprContext *context) override;
+    std::any visitAnd(SARLParser::AndContext *context) override;
+    std::any visitFieldAccess(SARLParser::FieldAccessContext *context) override;
+    std::any visitAddSub(SARLParser::AddSubContext *context) override;
+    std::any visitEquality(SARLParser::EqualityContext *context) override;
+    std::any visitMulDiv(SARLParser::MulDivContext *context) override;
+    std::any visitAssign(SARLParser::AssignContext *context) override;
+    std::any visitMethodCall(SARLParser::MethodCallContext *context) override;
+
+    // === Primary ===
+    std::any visitPrimary(SARLParser::PrimaryContext *context) override;
+
+    // === File / Package / Import / Name ===
+    std::any visitFileToBeCompiled(SARLParser::FileToBeCompiledContext *context) override;
+    std::any visitPackageDecl(SARLParser::PackageDeclContext *context) override;
+    std::any visitImportDecl(SARLParser::ImportDeclContext *context) override;
     std::any visitQualifiedName(SARLParser::QualifiedNameContext *context) override;
+
+    // === Param / Block / Statement ===
+    std::any visitParam(SARLParser::ParamContext *context) override;
+    std::any visitBlock(SARLParser::BlockContext *context) override;
+    std::any visitIfStatement(SARLParser::IfStatementContext *context) override;
+    std::any visitWhileStatement(SARLParser::WhileStatementContext *context) override;
+    std::any visitForStatement(SARLParser::ForStatementContext *context) override;
+    std::any visitBlockStatement(SARLParser::BlockStatementContext *context) override;
+    std::any visitLocalVarDecl(SARLParser::LocalVarDeclContext *context) override;
+    std::any visitReturnStatement(SARLParser::ReturnStatementContext *context) override;
+
+    // === TopLevel Type ===
+    std::any visitTopLevelType(SARLParser::TopLevelTypeContext *context) override;
+    std::any visitSkillMember(SARLParser::SkillMemberContext *context) override;
+    std::any visitBehaviorMember(SARLParser::BehaviorMemberContext *context) override;
+    std::any visitEventDecl(SARLParser::EventDeclContext *context) override;
+    std::any visitAgentDecl(SARLParser::AgentDeclContext *context) override;
+    std::any visitCapacityDecl(SARLParser::CapacityDeclContext *context) override;
+    std::any visitSkillDecl(SARLParser::SkillDeclContext *context) override;
+    std::any visitBehaviorDecl(SARLParser::BehaviorDeclContext *context) override;
+
+    // === Members ===
     std::any visitSarlField(SARLParser::SarlFieldContext *context) override;
+    std::any visitSarlConstructor(SARLParser::SarlConstructorContext *context) override;
+    std::any visitSarlAction(SARLParser::SarlActionContext *context) override;
+    std::any visitBehaviorUnit(SARLParser::BehaviorUnitContext *context) override;
+    std::any visitCapacityUses(SARLParser::CapacityUsesContext *context) override;
+    std::any visitRequiredCapacities(SARLParser::RequiredCapacitiesContext *context) override;
+    std::any visitEventMember(SARLParser::EventMemberContext *context) override;
+    std::any visitAgentMember(SARLParser::AgentMemberContext *context) override;
+    std::any visitCapacityMember(SARLParser::CapacityMemberContext *context) override;
 };
