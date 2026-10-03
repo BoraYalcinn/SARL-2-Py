@@ -25,6 +25,12 @@ as you guys can see instead of unique_ptr we have used shared_ptr below and the 
 object to be copiable and unfourtanetly unique_ptr doesn't allow that but we also need our pointers to be smart and delete their selves after being used
 for efficient memory use and thats basically the reason why we have used shared_ptr during this implementation ! and the same goes for the ASTBuilder.cpp 
 
+What is node.h is for ? Why do we spent so many time just creating structs ?
+
+    So another question I've asked myself during implementing an ASTBuilder is that why do we need this file for ? (node.h) do we really need to just spend
+time coding just structs ? Well yes... Its an important part of our ASTBuilder actually. We need this because ANTLR just provides us a noise of our grammer 
+and not like an actual dictionary that our c++ code can just look an understand in order to make that happen we need to create structs so we can create our
+own definitions of what ANTLR produced. 
 
 */
 #pragma once
@@ -161,11 +167,88 @@ struct ForStatement :  Statement{
     Block body;
 };
 
-struct SarlField{
+struct LocalVarDecl : Statement {
+    bool isMutable;                        
+    std::string name;
+    std::optional<QualifiedName> type;
+    std::shared_ptr<Expression> init;
+};
+
+struct Return : Statement {
+    std::shared_ptr<Expression> returnStatement;
+};
+
+struct ExpressionStatement : Statement {
+    std::shared_ptr<Expression> expr;
+};
+
+struct Member {
+    virtual ~Member() = default;
+};
+
+struct EventDecl : TopLevelType{
+    std::string name;
+    std::optional<QualifiedName> superClass;
+    std::vector<std::shared_ptr<Member>> members;
+};
+
+struct AgentDecl : TopLevelType{
+    std::string name;
+    std::optional<QualifiedName> superClass;
+    std::vector<std::shared_ptr<Member>> members;
+};
+
+struct CapacityDecl : TopLevelType{
+    std::string name;
+    std::vector<QualifiedName> superTypes;
+    std::vector<std::shared_ptr<Member>> members;
+};
+struct SkillDecl : TopLevelType{
+    std::string name;
+    std::optional<QualifiedName> superClass;
+    std::vector<QualifiedName> interfaces;
+    std::vector<std::shared_ptr<Member>> members;
+};
+
+struct BehaviorDecl : TopLevelType{
+    std::string name;
+    std::optional<QualifiedName> superClass;
+    std::vector<std::shared_ptr<Member>> members;
+};
+
+struct SarlField : Member{
     bool isMutable; // var (true), val (false)
     std::string name;
     std::optional<QualifiedName> type;
     std::shared_ptr<Expression> init;
 };
+
+struct SarlConstructor : Member{
+    std::vector<Param> params;
+    Block body;
+};
+
+struct SarlAction : Member{
+    std::string name;
+    std::vector<Param> params;
+    std::optional<QualifiedName> returnType;
+    std::optional<Block> body;
+};
+
+struct BehaviourUnit : Member{
+    QualifiedName eventType;
+    std::shared_ptr<Expression> guard;
+    Block body;
+};
+
+struct CapacityUses : Member{
+    std::vector<QualifiedName> capacities;
+};
+
+struct RequiredCapacities : Member{
+    std::vector<QualifiedName> capacities;
+};
+
+
 
 // ==================================================
