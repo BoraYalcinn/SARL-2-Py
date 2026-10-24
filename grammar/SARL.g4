@@ -68,13 +68,17 @@ IDENTIFIER: [a-zA-Z_][a-zA-Z0-9_]*;
 
 // ignore white space
 WS: [ \t\r\n] + -> skip; 
+// ignore and skip comments 
+LINE_COMMENT: '//' ~[\r\n]* -> skip;
+BLOCK_COMMENT: '/*' .*? '*/' -> skip;
 
 //------------------------------------
 // PARSER RULES
 //------------------------------------
 // The order (presence) is really important here
 expression
-    : primary                                                            # primaryExpr
+    : IDENTIFIER '(' (expression (',' expression)*)? ')' closure?        # functionCall
+    | primary                                                            # primaryExpr
     | expression '.' IDENTIFIER '(' (expression (',' expression)*)? ')'  # methodCall
     | expression '.' IDENTIFIER                                          # fieldAccess
     | expression op=('*'|'/') expression                                 # mulDiv
@@ -92,6 +96,10 @@ primary
     | STRING
     | 'true' | 'false'
     | '(' expression ')'
+    ;
+
+closure
+    : '[' blockStatement* ']'
     ;
 
 
