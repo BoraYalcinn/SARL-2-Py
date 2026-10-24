@@ -17,6 +17,8 @@ public:
     std::any visitMulDiv(SARLParser::MulDivContext *context) override;
     std::any visitAssign(SARLParser::AssignContext *context) override;
     std::any visitMethodCall(SARLParser::MethodCallContext *context) override;
+    std::any visitFunctionCall(SARLParser::FunctionCallContext *ctx) override;
+    std::any visitClosure(SARLParser::ClosureContext *ctx) override;
 
     // === Primary ===
     std::any visitPrimary(SARLParser::PrimaryContext *context) override;

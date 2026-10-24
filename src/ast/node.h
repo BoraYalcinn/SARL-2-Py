@@ -95,6 +95,8 @@ struct MethodCall : Expression{
     std::string methodName;
     std::vector<std::shared_ptr<Expression>> args;
 };
+
+
 // ==================================================
 // ===== Parse Rule Context and its Children ========
 // ==================================================
@@ -148,6 +150,12 @@ struct Statement {
 
 struct Block {
     std::vector<std::shared_ptr<Statement>> statements;
+};
+
+struct FunctionCall : Expression{
+    std::string functionName;
+    std::vector<std::shared_ptr<Expression>> args;
+    std::optional<Block> closure;
 };
 
 struct IfStatement : Statement {
