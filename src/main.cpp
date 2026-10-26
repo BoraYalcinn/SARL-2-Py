@@ -6,6 +6,7 @@
 #include "SARLParser.h"
 #include "ast/ASTBuilder.h"
 #include "ast/ASTPrinter.h"
+#include "semantics/NameMangler.h"
 
 int main(int argc, char **argv) {
   if (argc < 2) {
@@ -32,6 +33,7 @@ int main(int argc, char **argv) {
   ASTBuilder builder;
   FileToBeCompiled file = std::any_cast<FileToBeCompiled>(builder.visit(tree));
 
+  std::cout << mangle("in") << " " << mangle("info") << "\n";
   printAST(file, std::cout);
   return 0;
 }
