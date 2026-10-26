@@ -7,6 +7,9 @@
 #include "ast/ASTBuilder.h"
 #include "ast/ASTPrinter.h"
 #include "semantics/NameMangler.h"
+#include "semantics/CoreApi.h"
+#include "semantics/CapacityRegistry.h"
+
 
 int main(int argc, char **argv) {
   if (argc < 2) {
@@ -33,7 +36,9 @@ int main(int argc, char **argv) {
   ASTBuilder builder;
   FileToBeCompiled file = std::any_cast<FileToBeCompiled>(builder.visit(tree));
 
-  std::cout << mangle("in") << " " << mangle("info") << "\n";
+  CapacityRegistry reg;
+  registerCoreApi(reg);
+  std::vector<std::string> used = {"Lifecycle", "Schedules", "Logging"};
   printAST(file, std::cout);
   return 0;
 }
