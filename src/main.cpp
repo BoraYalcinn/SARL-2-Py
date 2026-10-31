@@ -9,6 +9,7 @@
 #include "semantics/NameMangler.h"
 #include "semantics/CoreApi.h"
 #include "semantics/CapacityRegistry.h"
+#include "codegen/PythonEmitter.h"
 
 
 int main(int argc, char **argv) {
@@ -36,9 +37,10 @@ int main(int argc, char **argv) {
   ASTBuilder builder;
   FileToBeCompiled file = std::any_cast<FileToBeCompiled>(builder.visit(tree));
 
+  std::vector<std::string> used = {"Lifecycle", "Schedules", "Logging"};
   CapacityRegistry reg;
   registerCoreApi(reg);
-  std::vector<std::string> used = {"Lifecycle", "Schedules", "Logging"};
-  printAST(file, std::cout);
+  PythonEmitter emitter(std::cout, reg);
+  emitter.emit(file);
   return 0;
 }
