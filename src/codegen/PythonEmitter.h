@@ -7,7 +7,25 @@
 #include "semantics/CapacityRegistry.h"
 /*
 
+PythonEmitter.h is a file that is essential for our project !
 
+    its role plays a crucial role since it is the last step to be taken in our pipeline to generate our python code ! SARL -> parse tree -> AST -> (this) -> Python.
+it walks the AST buily by ASTBuilder which we simply wrote thanks to ANTLR and writes Python text to an output stream which later will be executed as a python code
+
+    Input: a FileToBeCompiled so far in our case it is the hello.sarl  (see ast/node.h) and a CapacityRegister.
+    Output : Python code written to the std::ostream given in the constructor.
+
+State kept between calls
+    indent_ -> current indentation level (its really important since indentation plays a crucial role in python) 
+    usedCapacities -> Python code written to the std::ostream given in the constructor.
+
+
+you guys might also ask why are we writing a seperate class (and not emit inside every AST node) ? 
+    The AST stays as plain data structure. If we add another target language (for example SARL -> C,C#) we write a second emitter and never touch the AST.
+so long story short this design choice makes out project more flexible extendable and more future compatible !
+
+Limits (for now !)
+    since my cope for now is only limited to hello.sarl only one agent with the 'uses' and event handlers
 
 */
 
@@ -28,5 +46,9 @@ class PythonEmitter{
 
         void line(const std::string &text);
         void blankLine();
+        void emitBehaviourUnit(const BehaviourUnit &unit);
+        std::string expr(const Expression &e);
+        void emitBlock(const Block &block);
+        void emitStatement(const Statement &stmt);
 
 };
