@@ -5,6 +5,12 @@
 
 #include "ast/node.h"
 #include "semantics/CapacityRegistry.h"
+/*
+
+
+
+*/
+
 
 class PythonEmitter{
 
@@ -12,6 +18,7 @@ class PythonEmitter{
         PythonEmitter(std::ostream &out, const CapacityRegistry &registry);
         
         void emit(const FileToBeCompiled &file);
+        void emitAgent(const AgentDecl &agent);
 
     private:
         std::ostream &out_;
