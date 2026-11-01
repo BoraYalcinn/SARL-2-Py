@@ -1,5 +1,6 @@
 #include "codegen/PythonEmitter.h"
 #include "semantics/NameMangler.h"
+#include <algorithm>
 /*
 How the emitter works
 
@@ -139,13 +140,29 @@ void PythonEmitter::emitBlock(const Block &block) {
 }
 
 void PythonEmitter::emit(const FileToBeCompiled &file) {
+    emitImports(file);
+
+    std::string mainAgent;
     for (const auto &type : file.types) {
         auto agent = std::dynamic_pointer_cast<AgentDecl>(type);
         if (agent) {
+            blankLine();
             emitAgent(*agent);
+            
+            if(mainAgent.empty()){
+                mainAgent = agent ->name;
+            }
         }
     }
-}
+
+    if (!mainAgent.empty()) {
+        blankLine();
+        line("if __name__ == \"__main__\":");
+        indent_++; 
+        line("run(" + mainAgent + ")"); 
+        indent_--;
+    }
+}   
 
 std::string PythonEmitter::selfName(const std::string &name){
     auto provider = registry_.findProvider(name,usedCapacities_);
@@ -153,4 +170,52 @@ std::string PythonEmitter::selfName(const std::string &name){
         return mangle(name);
     }
     return "self." + mangle(name);
+}
+
+static void addUnique(std::vector<std::string> &names, const std::string &name) {
+    // TODO: std::find(names.begin(), names.end(), name) == names.end() ise push_back
+    if(std::find(names.begin(),names.end(),name) == names.end()){
+        names.push_back(name);
+    }
+}
+
+void PythonEmitter::emitImports(const FileToBeCompiled &file) {
+    std::vector<std::string> names = {"Agent"};
+
+    // 1. pass: event types
+    for (const auto &type : file.types) {
+        auto agent = std::dynamic_pointer_cast<AgentDecl>(type);
+        if (!agent) continue;
+        for (const auto &member : agent->members) {
+            auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
+            if (unit) {
+                addUnique(names, lastName(unit->eventType));
+            }
+        }
+    }
+
+    // 2. pass: capacities that come with "uses"
+    for (const auto &type : file.types) {
+        auto agent = std::dynamic_pointer_cast<AgentDecl>(type);
+        if (!agent) continue;
+        for (const auto &member : agent->members) {
+            auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
+            if (uses) {
+                for (const auto &cap : uses->capacities) {
+                    addUnique(names, lastName(cap));
+                }
+            }
+        }
+    }
+
+    names.push_back("run");
+
+    std::string text = "from sarl_runtime import ";
+    for (size_t i = 0; i < names.size(); i++) {
+        if (i > 0) {
+            text += ", ";
+        }
+        text += names[i];
+    }
+    line(text);
 }
