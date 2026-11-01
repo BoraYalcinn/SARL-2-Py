@@ -51,4 +51,5 @@ class PythonEmitter{
         void emitBlock(const Block &block);
         void emitStatement(const Statement &stmt);
         std::string selfName(const std::string &name);
+        void emitImports(const FileToBeCompiled &file);
 };
