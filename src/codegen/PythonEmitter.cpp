@@ -1,5 +1,5 @@
 #include "codegen/PythonEmitter.h"
-
+#include "semantics/NameMangler.h"
 /*
 How the emitter works
 
@@ -59,6 +59,7 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
             emitBehaviourUnit(*unit);
         }
     }
+    indent_--;
 }
 
 void PythonEmitter::emitBehaviourUnit(const BehaviourUnit &unit){
@@ -70,7 +71,15 @@ void PythonEmitter::emitBehaviourUnit(const BehaviourUnit &unit){
 
 std::string PythonEmitter::expr(const Expression &e) {
     if (auto id = dynamic_cast<const Identifier *>(&e)){
-        return id->name;
+        std::string py = selfName(id->name);
+        auto provider = registry_.findProvider(id->name,usedCapacities_);
+        if(provider){
+            const CapacityMember *m = registry_.findMember(*provider,id->name);
+            if(m->kind == MemberKind::Method){
+                py += "()"; // (killMe -> self.killMe())
+            } 
+        }
+        return py;
     }
     if (auto n = dynamic_cast<const IntLiteral *>(&e)){
         return std::to_string(n->value);
@@ -80,6 +89,32 @@ std::string PythonEmitter::expr(const Expression &e) {
     }
     if (auto s = dynamic_cast<const StringLiteral *>(&e)) {
         return "\"" + s->value + "\"";
+    }
+    if (auto call = dynamic_cast<const FunctionCall *>(&e)) {
+        std::string args;
+        // TODO: call->args üzerinde dön, her biri için expr(*arg);
+        //       aralarına ", " koy (ilkinden önce koyma)
+        for( const auto &arg : call->args){
+            if(!args.empty()){
+                args += ", ";
+            }
+            args += expr(*arg);
+        }
+        if (call->closure) {
+            const auto &stmts = call->closure->statements;
+            std::string lambda = "<unsupported closure>";
+            if(stmts.size() == 1){
+                auto es = std::dynamic_pointer_cast<ExpressionStatement>(stmts[0]);
+                if(es){
+                    lambda = lambda = "lambda: " + expr(*es->expr);
+                }
+            }
+            if (!args.empty()) {
+                args += ", ";
+            }
+            args += lambda;
+        }
+        return selfName(call->functionName) + "(" + args + ")";
     }
     return "<unsupported>";
 }
@@ -110,4 +145,12 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
             emitAgent(*agent);
         }
     }
+}
+
+std::string PythonEmitter::selfName(const std::string &name){
+    auto provider = registry_.findProvider(name,usedCapacities_);
+    if(!provider){
+        return mangle(name);
+    }
+    return "self." + mangle(name);
 }
