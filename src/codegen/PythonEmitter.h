@@ -50,5 +50,5 @@ class PythonEmitter{
         std::string expr(const Expression &e);
         void emitBlock(const Block &block);
         void emitStatement(const Statement &stmt);
-
+        std::string selfName(const std::string &name);
 };
