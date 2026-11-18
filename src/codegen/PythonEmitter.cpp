@@ -3,6 +3,7 @@
 #include "semantics/NameMangler.h"
 #include <algorithm>
 #include <memory>
+#include <string>
 /*
 How the emitter works
 
@@ -72,6 +73,18 @@ void PythonEmitter::emitBehaviourUnit(const BehaviourUnit &unit){
     indent_--;
 }
 
+static bool isStringExpr(const Expression &e) {
+    if (dynamic_cast<const StringLiteral *>(&e)) {
+        return true;
+    }
+    if (auto a = dynamic_cast<const AddSub *>(&e)) {
+        if (a->op == "+") {
+            return isStringExpr(*a->left) || isStringExpr(*a->right);
+        }
+    }
+    return false;
+}
+
 std::string PythonEmitter::expr(const Expression &e) {
     if (auto id = dynamic_cast<const Identifier *>(&e)){
         std::string py = selfName(id->name);
@@ -90,13 +103,27 @@ std::string PythonEmitter::expr(const Expression &e) {
     if (auto a = dynamic_cast<const Assign *>(&e)){
         return expr(*a->target) + " = " + expr(*a->value);
     }
+    if (auto c = dynamic_cast<const Comparison *>(&e)) {
+        return expr(*c->left) + " " + c->op + " " + expr(*c->right);
+    }
+    if (auto a = dynamic_cast<const AddSub *>(&e)) {
+        std::string l = expr(*a->left);
+        std::string r = expr(*a->right);
+        if (a->op == "+" && (isStringExpr(*a->left) || isStringExpr(*a->right))) {
+            if (!isStringExpr(*a->left)) {
+                l = "str(" + l + ")";
+            }
+            if (!isStringExpr(*a->right)) {
+                r = "str(" + r + ")";
+            }
+        }
+        return l + " " + a->op + " " + r;
+    }
     if (auto s = dynamic_cast<const StringLiteral *>(&e)) {
         return "\"" + s->value + "\"";
     }
     if (auto call = dynamic_cast<const FunctionCall *>(&e)) {
         std::string args;
-        // TODO: call->args üzerinde dön, her biri için expr(*arg);
-        //       aralarına ", " koy (ilkinden önce koyma)
         for( const auto &arg : call->args){
             if(!args.empty()){
                 args += ", ";
@@ -125,6 +152,23 @@ std::string PythonEmitter::expr(const Expression &e) {
 void PythonEmitter::emitStatement(const Statement &stmt) {
     if (auto es = dynamic_cast<const ExpressionStatement *>(&stmt)) {
         line(expr(*es->expr));
+        return;
+    }
+    if (auto d = dynamic_cast<const LocalVarDecl *>(&stmt)) {
+        line(mangle(d->name) + " = " + expr(*d->init));
+        return;
+    }
+    if (auto i = dynamic_cast<const IfStatement *>(&stmt)) {
+        line("if " + expr(*i->condition) + ":");
+        indent_++;
+        emitBlock(i->thenBranch);
+        indent_--;
+        if (i->elseBranch) {
+            line("else:");
+            indent_++;
+            emitBlock(*i->elseBranch);
+            indent_--;
+        }
         return;
     }
     line("pass  # unsupported statement");
