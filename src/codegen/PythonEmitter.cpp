@@ -1,6 +1,8 @@
 #include "codegen/PythonEmitter.h"
+#include "ast/node.h"
 #include "semantics/NameMangler.h"
 #include <algorithm>
+#include <memory>
 /*
 How the emitter works
 
@@ -44,10 +46,10 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         }
     }
 
-    // 2) construct the "class HelloAgent(Agent, Lifecycle, Schedules, Logging):" line 
+    // 2) construct the "class HelloAgent(Agent, Lifecycle, Schedules, Logging):" line
     std::string header = "class " + agent.name + "(Agent";
     for(std::string usedCap : usedCapacities_){
-        header += ", " + usedCap; 
+        header += ", " + usedCap;
     }
     header += "):";
     line(header);
@@ -78,7 +80,7 @@ std::string PythonEmitter::expr(const Expression &e) {
             const CapacityMember *m = registry_.findMember(*provider,id->name);
             if(m->kind == MemberKind::Method){
                 py += "()"; // (killMe -> self.killMe())
-            } 
+            }
         }
         return py;
     }
@@ -144,11 +146,18 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
 
     std::string mainAgent;
     for (const auto &type : file.types) {
+        auto event = std::dynamic_pointer_cast<EventDecl>(type);
+        if (event) {        // EventDecl
+            blankLine();
+            emitEvent(*event);
+            continue;
+        }
+        // continue with the next type
         auto agent = std::dynamic_pointer_cast<AgentDecl>(type);
-        if (agent) {
+        if (agent) { // AgentDecl
             blankLine();
             emitAgent(*agent);
-            
+
             if(mainAgent.empty()){
                 mainAgent = agent ->name;
             }
@@ -158,11 +167,11 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
     if (!mainAgent.empty()) {
         blankLine();
         line("if __name__ == \"__main__\":");
-        indent_++; 
-        line("run(" + mainAgent + ")"); 
+        indent_++;
+        line("run(" + mainAgent + ")");
         indent_--;
     }
-}   
+}
 
 std::string PythonEmitter::selfName(const std::string &name){
     auto provider = registry_.findProvider(name,usedCapacities_);
@@ -177,6 +186,17 @@ static void addUnique(std::vector<std::string> &names, const std::string &name) 
     if(std::find(names.begin(),names.end(),name) == names.end()){
         names.push_back(name);
     }
+}
+void PythonEmitter::emitEvent(const EventDecl& ev) {
+    // TODO 1: taban sınıf adı: ev.superClass boşsa "Event", doluysa lastName(ev.superClass)
+    std::string base = "Event";
+    if(ev.superClass){
+        base = lastName(*ev.superClass);
+    }
+    line("class " + ev.name + "(" + base + "):");
+    indent_++;
+    line("pass");
+    indent_--;
 }
 
 void PythonEmitter::emitImports(const FileToBeCompiled &file) {
