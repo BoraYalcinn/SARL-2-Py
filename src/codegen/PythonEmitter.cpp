@@ -90,6 +90,12 @@ std::string PythonEmitter::expr(const Expression &e) {
     if (auto a = dynamic_cast<const Assign *>(&e)){
         return expr(*a->target) + " = " + expr(*a->value);
     }
+    if (auto c = dynamic_cast<const Comparison *>(&e)) {
+        return expr(*c->left) + " " + c->op + " " + expr(*c->right);
+    }
+    if (auto a = dynamic_cast<const AddSub *>(&e)) {
+        return expr(*a->left) + " " + a->op + " " + expr(*a->right);
+    }
     if (auto s = dynamic_cast<const StringLiteral *>(&e)) {
         return "\"" + s->value + "\"";
     }
@@ -125,6 +131,10 @@ std::string PythonEmitter::expr(const Expression &e) {
 void PythonEmitter::emitStatement(const Statement &stmt) {
     if (auto es = dynamic_cast<const ExpressionStatement *>(&stmt)) {
         line(expr(*es->expr));
+        return;
+    }
+    if (auto d = dynamic_cast<const LocalVarDecl *>(&stmt)) {
+        line(mangle(d->name) + " = " + expr(*d->init));
         return;
     }
     line("pass  # unsupported statement");
