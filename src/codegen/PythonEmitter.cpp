@@ -46,7 +46,6 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
             }
         }
     }
-
     // 2) construct the "class HelloAgent(Agent, Lifecycle, Schedules, Logging):" line
     std::string header = "class " + agent.name + "(Agent";
     for(std::string usedCap : usedCapacities_){
@@ -57,10 +56,12 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
     indent_++;
     // fields -> __init__
     std::vector<std::shared_ptr<SarlField>> fields;
+    fieldNames_.clear();
     for (const auto &member : agent.members) {
         auto f = std::dynamic_pointer_cast<SarlField>(member);
         if (f) {
             fields.push_back(f);
+            fieldNames_.push_back(f->name);
         }
     }
 
@@ -252,6 +253,9 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
 
 std::string PythonEmitter::selfName(const std::string &name){
     auto provider = registry_.findProvider(name,usedCapacities_);
+    if (std::find(fieldNames_.begin(), fieldNames_.end(), name) != fieldNames_.end()) {
+        return "self." + mangle(name);
+    }
     if(!provider){
         return mangle(name);
     }

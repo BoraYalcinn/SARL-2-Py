@@ -43,6 +43,7 @@ class PythonEmitter{
         const CapacityRegistry &registry_;
         int indent_ = 0;
         std::vector<std::string> usedCapacities_;
+        std::vector<std::string> fieldNames_;
 
         void line(const std::string &text);
         void blankLine();
