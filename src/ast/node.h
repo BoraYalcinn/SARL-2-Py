@@ -3,34 +3,34 @@ My Takes:
 
 So What's a AST builder ?
 
-    In this project we create the parse tree thanks to ANTLR but thats also could've been done by hand! but unfourtonately it was out of scope 
-for our project since it would take a lot of time and wouldn't fit in the deadline time and the semester UTBM. Okey so Parse Tree is a tree 
-that is established from contexts like "SARLParser::AgentDeclContext*". This tree carries the information of our grammer like every '{' or 
+    In this project we create the parse tree thanks to ANTLR but thats also could've been done by hand! but unfourtonately it was out of scope
+for our project since it would take a lot of time and wouldn't fit in the deadline time and the semester UTBM. Okey so Parse Tree is a tree
+that is established from contexts like "SARLParser::AgentDeclContext*". This tree carries the information of our grammer like every '{' or
 every ';' and what ast builder does is traverse this tree throughly and transfers these context into structs we defined here at node.h. The
 output of AST builder is what our python code builder will be working on to form our final translated code !
 
     So the logic behind this is like this SARLBaseVisitor.h creates a virtual function that can be overridden like visit..() for every rule in
-our grammar (every one of them has an empty body!) and our job is to write a ASTBuilder that derives from this class. Every method in this code 
-does the following: 
+our grammar (every one of them has an empty body!) and our job is to write a ASTBuilder that derives from this class. Every method in this code
+does the following:
 
     take parse tree context ---> visit and process every node it has ---> fill your own AST struct ---> return
-    
+
     the following two files will be my reference files for me to be able to build ASTBuilder:
     - SARLParser.h (created by ANTLR)
     - SARLVisitor.h (also created by ANTLR)
 
 
     I wanted to point out one point that seemed important to me because it was an error that I've faced during compilation time and also during CI
-as you guys can see instead of unique_ptr we have used shared_ptr below and the reason behind is that because ANTLR'S any class requiered for our 
+as you guys can see instead of unique_ptr we have used shared_ptr below and the reason behind is that because ANTLR'S any class requiered for our
 object to be copiable and unfourtanetly unique_ptr doesn't allow that but we also need our pointers to be smart and delete their selves after being used
-for efficient memory use and thats basically the reason why we have used shared_ptr during this implementation ! and the same goes for the ASTBuilder.cpp 
+for efficient memory use and thats basically the reason why we have used shared_ptr during this implementation ! and the same goes for the ASTBuilder.cpp
 
 What is node.h is for ? Why do we spent so many time just creating structs ?
 
     So another question I've asked myself during implementing an ASTBuilder is that why do we need this file for ? (node.h) do we really need to just spend
-time coding just structs ? Well yes... Its an important part of our ASTBuilder actually. We need this because ANTLR just provides us a noise of our grammer 
+time coding just structs ? Well yes... Its an important part of our ASTBuilder actually. We need this because ANTLR just provides us a noise of our grammer
 and not like an actual dictionary that our c++ code can just look an understand in order to make that happen we need to create structs so we can create our
-own definitions of what ANTLR produced. 
+own definitions of what ANTLR produced.
 
 */
 #pragma once
@@ -128,6 +128,11 @@ struct ImportDecl{
     QualifiedName importQualifiedName;
 };
 
+struct New : Expression {
+    QualifiedName type;
+    std::vector<std::shared_ptr<Expression>> args;
+};
+
 struct TopLevelType {
     virtual ~TopLevelType() = default;
 };
@@ -140,7 +145,7 @@ struct FileToBeCompiled {
 
 struct Param{
     std::string name;
-    QualifiedName type;     
+    QualifiedName type;
     std::shared_ptr<Expression> defaultValue;
 };
 
@@ -160,8 +165,8 @@ struct FunctionCall : Expression{
 
 struct IfStatement : Statement {
     std::shared_ptr<Expression> condition;
-    Block thenBranch;                 
-    std::optional<Block> elseBranch;  
+    Block thenBranch;
+    std::optional<Block> elseBranch;
 };
 
 struct WhileStatement : Statement{
@@ -170,13 +175,13 @@ struct WhileStatement : Statement{
 };
 
 struct ForStatement :  Statement{
-    std::string var;        
+    std::string var;
     QualifiedName type;
     Block body;
 };
 
 struct LocalVarDecl : Statement {
-    bool isMutable;                        
+    bool isMutable;
     std::string name;
     std::optional<QualifiedName> type;
     std::shared_ptr<Expression> init;

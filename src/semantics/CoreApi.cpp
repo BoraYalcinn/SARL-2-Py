@@ -10,6 +10,7 @@ void registerCoreApi(CapacityRegistry &registry) {
 
     registry.add({"Schedules", pkg, {}, {
         {"in", MemberKind::Method, {{"delay", "long"}, {"procedure", "Procedure"}}, ""},
+        {"every", MemberKind::Method, {{"period", "long"}, {"procedure", "Procedure"}}, ""},
     }});
 
     registry.add({"Lifecycle", pkg, {}, {
