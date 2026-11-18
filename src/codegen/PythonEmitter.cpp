@@ -201,6 +201,18 @@ void PythonEmitter::emitEvent(const EventDecl& ev) {
 
 void PythonEmitter::emitImports(const FileToBeCompiled &file) {
     std::vector<std::string> names = {"Agent"};
+    std::vector<std::string> declared;
+
+    // pass 0: gather declared events
+    for (const auto &type : file.types) {
+        auto event = std::dynamic_pointer_cast<EventDecl>(type);
+        if(event){
+            addUnique(declared, event->name);
+        }
+    }
+    if (!declared.empty()) {
+        addUnique(names, "Event");
+    }
 
     // 1. pass: event types
     for (const auto &type : file.types) {
@@ -209,7 +221,10 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
         for (const auto &member : agent->members) {
             auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
             if (unit) {
-                addUnique(names, lastName(unit->eventType));
+                std::string ev = lastName(unit->eventType);
+                if (std::find(declared.begin(), declared.end(), ev) == declared.end()) {
+                    addUnique(names, ev);
+                }
             }
         }
     }
