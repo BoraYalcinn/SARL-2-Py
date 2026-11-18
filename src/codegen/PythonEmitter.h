@@ -44,6 +44,9 @@ class PythonEmitter{
         int indent_ = 0;
         std::vector<std::string> usedCapacities_;
         std::vector<std::string> fieldNames_;
+        std::vector<std::string> *capture_ = nullptr;
+        std::vector<std::string> pending_;
+        int closureCounter_ = 0;
 
         void line(const std::string &text);
         void blankLine();
@@ -54,4 +57,5 @@ class PythonEmitter{
         std::string selfName(const std::string &name);
         void emitImports(const FileToBeCompiled &file);
         void emitEvent(const EventDecl& ev);
+        void flushPending();
 };

@@ -24,7 +24,12 @@ PythonEmitter::PythonEmitter(std::ostream &out, const CapacityRegistry &registry
 
 
 void PythonEmitter::line(const std::string &text) {
-    out_ << std::string(indent_ * 4, ' ') << text << "\n";
+    std::string full = std::string(indent_ * 4, ' ') + text;
+    if(capture_){
+        capture_->push_back(full);
+    }else{
+        out_ << full << "\n";
+    }
 }
 
 void PythonEmitter::blankLine() {
@@ -166,12 +171,25 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         if (call->closure) {
             const auto &stmts = call->closure->statements;
-            std::string lambda = "<unsupported closure>";
-            if(stmts.size() == 1){
-                auto es = std::dynamic_pointer_cast<ExpressionStatement>(stmts[0]);
-                if(es){
-                    lambda = lambda = "lambda: " + expr(*es->expr);
-                }
+            std::string lambda;
+            std::shared_ptr<ExpressionStatement> es;
+            if (stmts.size() == 1) {
+                es = std::dynamic_pointer_cast<ExpressionStatement>(stmts[0]);
+            }
+            if (es) {
+                lambda = "lambda: " + expr(*es->expr);
+            } else {
+                std::string name = "_closure_" + std::to_string(++closureCounter_);
+                std::vector<std::string> buf;
+                auto *saved = capture_;
+                capture_ = &buf;
+                line("def " + name + "():");
+                indent_++;
+                emitBlock(*call->closure);
+                indent_--;
+                capture_ = saved;
+                pending_.insert(pending_.end(), buf.begin(), buf.end());
+                lambda = name;
             }
             if (!args.empty()) {
                 args += ", ";
@@ -183,13 +201,30 @@ std::string PythonEmitter::expr(const Expression &e) {
     return "<unsupported>";
 }
 
+void PythonEmitter::flushPending() {
+    for (const auto &p : pending_) {
+        if (capture_) {
+            capture_->push_back(p);
+        } else {
+            out_ << p << "\n";
+        }
+    }
+    pending_.clear();
+}
+
 void PythonEmitter::emitStatement(const Statement &stmt) {
     if (auto es = dynamic_cast<const ExpressionStatement *>(&stmt)) {
-        line(expr(*es->expr));
+        // ExpressionStatement:
+        std::string s = expr(*es->expr);
+        flushPending();
+        line(s);
         return;
     }
     if (auto d = dynamic_cast<const LocalVarDecl *>(&stmt)) {
-        line(mangle(d->name) + " = " + expr(*d->init));
+        // LocalVarDecl:
+        std::string s = expr(*d->init);
+        flushPending();
+        line(mangle(d->name) + " = " + s);
         return;
     }
     if (auto i = dynamic_cast<const IfStatement *>(&stmt)) {
