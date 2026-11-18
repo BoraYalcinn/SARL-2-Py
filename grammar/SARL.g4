@@ -7,7 +7,7 @@
 
 - What Parser Rule does is it takes tokens and matches it with the corresponding thing from the grammar we wrote for etc.
     -> program: statement* EOF;
-       statement: 'agent' IDENTIFIER '{' '}';   
+       statement: 'agent' IDENTIFIER '{' '}';
        // here a statement is a Parser Rule saying that a statement is constructed by a 'agent' keyword + IDENTIFIER + open curly bracelet + close curly bracelet
        // program is also another Paser Rule saying that a program after a zero or more statements its EOF(End Of File).
 
@@ -67,8 +67,8 @@ IDENTIFIER: [a-zA-Z_][a-zA-Z0-9_]*;
 
 
 // ignore white space
-WS: [ \t\r\n] + -> skip; 
-// ignore and skip comments 
+WS: [ \t\r\n] + -> skip;
+// ignore and skip comments
 LINE_COMMENT: '//' ~[\r\n]* -> skip;
 BLOCK_COMMENT: '/*' .*? '*/' -> skip;
 
@@ -105,14 +105,14 @@ closure
 
 fileToBeCompiled
     : packageDecl? importDecl* topLevelType* EOF
-    ;   
+    ;
 
 packageDecl
     : 'package' qualifiedName ';'?
     ;
 
 importDecl
-    : 'import' qualifiedName ';' ? 
+    : 'import' qualifiedName ';' ?
     ;
 
 qualifiedName
@@ -184,14 +184,14 @@ behaviorMember
     ;
 
 eventDecl
-    : 'event' name=IDENTIFIER ('extends' superClass=qualifiedName) ?  
-        '{' eventMember* '}' 
+    : 'event' name=IDENTIFIER ('extends' superClass=qualifiedName) ?
+        ( '{' eventMember* '}' )?
     ;
 
 agentDecl
-    : 'agent' name=IDENTIFIER ('extends' superClass=qualifiedName) ? 
+    : 'agent' name=IDENTIFIER ('extends' superClass=qualifiedName) ?
         '{' agentMember* '}'
-    ; 
+    ;
 
 capacityDecl
     : 'capacity' name=IDENTIFIER
@@ -207,7 +207,7 @@ skillDecl
     ;
 
 behaviorDecl
-    : 'behavior' name=IDENTIFIER ('extends' superClass=qualifiedName) ? 
+    : 'behavior' name=IDENTIFIER ('extends' superClass=qualifiedName) ?
         '{' behaviorMember* '}'
     ;
 
@@ -240,11 +240,11 @@ requiredCapacities
 
 
 eventMember
-    : sarlField 
+    : sarlField
     | sarlConstructor
     ;
 
-agentMember 
+agentMember
     : behaviorUnit
     | capacityUses
     | requiredCapacities
@@ -256,5 +256,3 @@ agentMember
 capacityMember
     : sarlAction ';' ?
     ;
-
-

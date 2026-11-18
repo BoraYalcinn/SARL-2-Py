@@ -1,4 +1,4 @@
-#pragma once 
+#pragma once
 #include <ostream>
 #include <string>
 #include <vector>
@@ -16,11 +16,11 @@ it walks the AST buily by ASTBuilder which we simply wrote thanks to ANTLR and w
     Output : Python code written to the std::ostream given in the constructor.
 
 State kept between calls
-    indent_ -> current indentation level (its really important since indentation plays a crucial role in python) 
+    indent_ -> current indentation level (its really important since indentation plays a crucial role in python)
     usedCapacities -> Python code written to the std::ostream given in the constructor.
 
 
-you guys might also ask why are we writing a seperate class (and not emit inside every AST node) ? 
+you guys might also ask why are we writing a seperate class (and not emit inside every AST node) ?
     The AST stays as plain data structure. If we add another target language (for example SARL -> C,C#) we write a second emitter and never touch the AST.
 so long story short this design choice makes out project more flexible extendable and more future compatible !
 
@@ -34,7 +34,7 @@ class PythonEmitter{
 
     public:
         PythonEmitter(std::ostream &out, const CapacityRegistry &registry);
-        
+
         void emit(const FileToBeCompiled &file);
         void emitAgent(const AgentDecl &agent);
 
@@ -52,4 +52,5 @@ class PythonEmitter{
         void emitStatement(const Statement &stmt);
         std::string selfName(const std::string &name);
         void emitImports(const FileToBeCompiled &file);
+        void emitEvent(const EventDecl& ev);
 };
