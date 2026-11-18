@@ -151,6 +151,9 @@ std::string PythonEmitter::expr(const Expression &e) {
     if (auto s = dynamic_cast<const StringLiteral *>(&e)) {
         return "\"" + s->value + "\"";
     }
+    if (auto f = dynamic_cast<const FieldAccess *>(&e)) {
+        return expr(*f->object) + "." + f->fieldName;
+    }
     if (auto n = dynamic_cast<const New *>(&e)) {
         std::string args;
         for(auto arg : n->args){
@@ -298,13 +301,11 @@ std::string PythonEmitter::selfName(const std::string &name){
 }
 
 static void addUnique(std::vector<std::string> &names, const std::string &name) {
-    // TODO: std::find(names.begin(), names.end(), name) == names.end() ise push_back
     if(std::find(names.begin(),names.end(),name) == names.end()){
         names.push_back(name);
     }
 }
 void PythonEmitter::emitEvent(const EventDecl& ev) {
-    // TODO 1: taban sınıf adı: ev.superClass boşsa "Event", doluysa lastName(ev.superClass)
     std::string base = "Event";
     if(ev.superClass){
         base = lastName(*ev.superClass);
