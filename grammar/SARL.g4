@@ -88,6 +88,7 @@ expression
     | expression '&&' expression                                         # and
     | expression '||' expression                                         # or
     | <assoc=right> target=expression '=' value=expression               # assign
+    | 'new' qualifiedName '(' (expression (',' expression)*)? ')'        # newExpr
     ;
 
 primary

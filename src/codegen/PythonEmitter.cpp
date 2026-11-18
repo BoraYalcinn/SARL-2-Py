@@ -54,8 +54,31 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
     }
     header += "):";
     line(header);
-
     indent_++;
+    // fields -> __init__
+    std::vector<std::shared_ptr<SarlField>> fields;
+    for (const auto &member : agent.members) {
+        auto f = std::dynamic_pointer_cast<SarlField>(member);
+        if (f) {
+            fields.push_back(f);
+        }
+    }
+
+    if (!fields.empty()) {
+        blankLine();
+        line("def __init__(self):");
+        indent_++;
+        line("super().__init__()");
+        for (const auto &f : fields) {
+            if (f->init) {
+                line("self." + mangle(f->name) + " = " + expr(*f->init));
+            } else {
+                line("self." + mangle(f->name) + " = None");
+            }
+        }
+        indent_--;
+    }
+
     for(const auto &member : agent.members){
         auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
         if(unit){
@@ -121,6 +144,16 @@ std::string PythonEmitter::expr(const Expression &e) {
     }
     if (auto s = dynamic_cast<const StringLiteral *>(&e)) {
         return "\"" + s->value + "\"";
+    }
+    if (auto n = dynamic_cast<const New *>(&e)) {
+        std::string args;
+        for(auto arg : n->args){
+            if(!args.empty()){
+                args += ", ";
+            }
+            args += expr(*arg);
+        }
+        return lastName(n->type) + "(" + args + ")";
     }
     if (auto call = dynamic_cast<const FunctionCall *>(&e)) {
         std::string args;

@@ -1,10 +1,10 @@
 /*
 
     The task of ASTBuilder.cpp is really important because what this file does is basically
-reading from the SARL code and then reading the code and thanks to our visit implementations 
+reading from the SARL code and then reading the code and thanks to our visit implementations
 it will fill out the structs we'll implemented before at node.h !
 
-    
+
 
 */
 #include "ASTBuilder.h"
@@ -13,7 +13,7 @@ it will fill out the structs we'll implemented before at node.h !
 #include <memory>
 #include <optional>
 #include <string>
- 
+
 // Return convention (std::any_cast must match the stored type EXACTLY):
 //   Expression subtypes   -> std::shared_ptr<Expression>
 //   Statement subtypes    -> std::shared_ptr<Statement>
@@ -31,32 +31,32 @@ std::any ASTBuilder::visitComparison(SARLParser::ComparisonContext *context) {
     node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(1)));
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitOr(SARLParser::OrContext *context) {
     auto node = std::make_shared<Or>();
     node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(0)));
     node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(1)));
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitPrimaryExpr(SARLParser::PrimaryExprContext *context) {
     return visit(context->primary());
 }
- 
+
 std::any ASTBuilder::visitAnd(SARLParser::AndContext *context) {
     auto node = std::make_shared<And>();
     node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(0)));
     node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(1)));
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitFieldAccess(SARLParser::FieldAccessContext *context) {
     auto node = std::make_shared<FieldAccess>();
     node->object = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
     node->fieldName = context->IDENTIFIER()->getText();
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitAddSub(SARLParser::AddSubContext *context) {
     auto node = std::make_shared<AddSub>();
     node->op = context->op->getText();
@@ -64,7 +64,7 @@ std::any ASTBuilder::visitAddSub(SARLParser::AddSubContext *context) {
     node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(1)));
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitEquality(SARLParser::EqualityContext *context) {
     auto node = std::make_shared<Equality>();
     node->op = context->op->getText();
@@ -72,7 +72,7 @@ std::any ASTBuilder::visitEquality(SARLParser::EqualityContext *context) {
     node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(1)));
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitMulDiv(SARLParser::MulDivContext *context) {
     auto node = std::make_shared<MulDiv>();
     node->op = context->op->getText();
@@ -80,14 +80,14 @@ std::any ASTBuilder::visitMulDiv(SARLParser::MulDivContext *context) {
     node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(1)));
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitAssign(SARLParser::AssignContext *context) {
     auto node = std::make_shared<Assign>();
     node->target = std::any_cast<std::shared_ptr<Expression>>(visit(context->target));
     node->value = std::any_cast<std::shared_ptr<Expression>>(visit(context->value));
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitMethodCall(SARLParser::MethodCallContext *context) {
     auto node = std::make_shared<MethodCall>();
     // expression(0) is the receiver (the "a" in a.f(x, y)); expression(1..n) are the arguments
@@ -98,9 +98,9 @@ std::any ASTBuilder::visitMethodCall(SARLParser::MethodCallContext *context) {
     }
     return std::shared_ptr<Expression>(node);
 }
- 
+
 std::any ASTBuilder::visitPrimary(SARLParser::PrimaryContext *context) {
-    
+
     if (context->IDENTIFIER()) {
         auto node = std::make_shared<Identifier>();
         node->name = context->IDENTIFIER()->getText();
@@ -124,7 +124,7 @@ std::any ASTBuilder::visitPrimary(SARLParser::PrimaryContext *context) {
         return visit(context->expression());                // '(' expression ')': no node of its own
     }
 
-    // what is left is 'true' | 'false' 
+    // what is left is 'true' | 'false'
     auto node = std::make_shared<BoolLiteral>();
     node->value = (context->getText() == "true");
     return std::shared_ptr<Expression>(node);
@@ -151,6 +151,15 @@ std::any ASTBuilder::visitClosure(SARLParser::ClosureContext *context) {
     return result;
 }
 
+std::any ASTBuilder::visitNewExpr(SARLParser::NewExprContext *context) {
+    auto node = std::make_shared<New>();
+    node->type = std::any_cast<QualifiedName>(visit(context->qualifiedName()));
+    for(auto *arg : context -> expression()){
+        node->args.push_back(std::any_cast<std::shared_ptr<Expression>>(visit(arg)));
+    }
+    return std::shared_ptr<Expression>(node);
+}
+
 // ================= File structure =================
 
 std::any ASTBuilder::visitFileToBeCompiled(SARLParser::FileToBeCompiledContext *context) {
@@ -166,19 +175,19 @@ std::any ASTBuilder::visitFileToBeCompiled(SARLParser::FileToBeCompiledContext *
     }
     return file;
 }
- 
+
 std::any ASTBuilder::visitPackageDecl(SARLParser::PackageDeclContext *context) {
     PackageDecl result;
     result.packageQualifiedName = std::any_cast<QualifiedName>(visit(context->qualifiedName()));
     return result;
 }
- 
+
 std::any ASTBuilder::visitImportDecl(SARLParser::ImportDeclContext *context) {
     ImportDecl result;
     result.importQualifiedName = std::any_cast<QualifiedName>(visit(context->qualifiedName()));
     return result;
 }
- 
+
 std::any ASTBuilder::visitQualifiedName(SARLParser::QualifiedNameContext *context) {
     QualifiedName result;
     for (auto *idToken : context->IDENTIFIER()) {
@@ -186,7 +195,7 @@ std::any ASTBuilder::visitQualifiedName(SARLParser::QualifiedNameContext *contex
     }
     return result;
 }
- 
+
 std::any ASTBuilder::visitParam(SARLParser::ParamContext *context) {
     Param result;
     result.name = context->name->getText();
@@ -196,11 +205,11 @@ std::any ASTBuilder::visitParam(SARLParser::ParamContext *context) {
     }
     return result;
 }
- 
+
 
 // ================= Statements =====================
 
- 
+
 std::any ASTBuilder::visitBlock(SARLParser::BlockContext *context) {
     Block result;
     for (auto *statement : context->blockStatement()) {
@@ -208,7 +217,7 @@ std::any ASTBuilder::visitBlock(SARLParser::BlockContext *context) {
     }
     return result;
 }
- 
+
 std::any ASTBuilder::visitIfStatement(SARLParser::IfStatementContext *context) {
     auto node = std::make_shared<IfStatement>();
     node->condition  = std::any_cast<std::shared_ptr<Expression>>(visit(context->condition));
@@ -219,14 +228,14 @@ std::any ASTBuilder::visitIfStatement(SARLParser::IfStatementContext *context) {
     }
     return std::shared_ptr<Statement>(node);
 }
- 
+
 std::any ASTBuilder::visitWhileStatement(SARLParser::WhileStatementContext *context) {
     auto node = std::make_shared<WhileStatement>();
     node->condition = std::any_cast<std::shared_ptr<Expression>>(visit(context->condition));
     node->block = std::any_cast<Block>(visit(context->body));     // label is "body", our field is "block"
     return std::shared_ptr<Statement>(node);
 }
- 
+
 std::any ASTBuilder::visitForStatement(SARLParser::ForStatementContext *context) {
     auto node = std::make_shared<ForStatement>();
     node->var = context->var->getText();
@@ -234,29 +243,29 @@ std::any ASTBuilder::visitForStatement(SARLParser::ForStatementContext *context)
     node->body = std::any_cast<Block>(visit(context->body));
     return std::shared_ptr<Statement>(node);
 }
- 
+
 std::any ASTBuilder::visitBlockStatement(SARLParser::BlockStatementContext *context) {
-    if (context->localVarDecl())    
+    if (context->localVarDecl())
         return visit(context->localVarDecl());     // already shared_ptr<Statement>
-    
-    if (context->ifStatement()) 
+
+    if (context->ifStatement())
         return visit(context->ifStatement());
-    
+
     if (context->whileStatement())
         return visit(context->whileStatement());
-    
+
     if (context->forStatement())
         return visit(context->forStatement());
-    
+
     if (context->returnStatement())
      return visit(context->returnStatement());
- 
+
     // remaining alternative: expression ';'?  -> wrap it, an Expression is not a Statement
     auto node = std::make_shared<ExpressionStatement>();
     node->expr = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
     return std::shared_ptr<Statement>(node);
 }
- 
+
 std::any ASTBuilder::visitLocalVarDecl(SARLParser::LocalVarDeclContext *context) {
     auto node = std::make_shared<LocalVarDecl>();
     node->isMutable = (context->getStart()->getText() == "var");
@@ -267,7 +276,7 @@ std::any ASTBuilder::visitLocalVarDecl(SARLParser::LocalVarDeclContext *context)
     node->init = std::any_cast<std::shared_ptr<Expression>>(visit(context->init));
     return std::shared_ptr<Statement>(node);
 }
- 
+
 std::any ASTBuilder::visitReturnStatement(SARLParser::ReturnStatementContext *context) {
     auto node = std::make_shared<Return>();
     if (context->expression()) {                      // plain "return" has no expression: stays nullptr
@@ -275,11 +284,11 @@ std::any ASTBuilder::visitReturnStatement(SARLParser::ReturnStatementContext *co
     }
     return std::shared_ptr<Statement>(node);
 }
- 
+
 
 // ============ Top level types and members =========
 
- 
+
 // "sarlAction block" appears in agent/skill/behavior members: the grammar splits the
 // action signature and its body, so we build the action and then attach the body to it.
 static std::shared_ptr<Member> actionWithBody(ASTBuilder &self,SARLParser::SarlActionContext *action, SARLParser::BlockContext *body) {
@@ -288,45 +297,45 @@ static std::shared_ptr<Member> actionWithBody(ASTBuilder &self,SARLParser::SarlA
     sarlAction->body = std::any_cast<Block>(self.visit(body));
     return member;
 }
- 
+
 std::any ASTBuilder::visitTopLevelType(SARLParser::TopLevelTypeContext *context) {
-    if (context->eventDecl())    
+    if (context->eventDecl())
         return visit(context->eventDecl());       // already shared_ptr<TopLevelType>
-    if (context->agentDecl())    
+    if (context->agentDecl())
         return visit(context->agentDecl());
-    if (context->capacityDecl()) 
+    if (context->capacityDecl())
         return visit(context->capacityDecl());
-    if (context->skillDecl())    
+    if (context->skillDecl())
         return visit(context->skillDecl());
     return visit(context->behaviorDecl());
 }
- 
+
 std::any ASTBuilder::visitSkillMember(SARLParser::SkillMemberContext *context) {
-    if (context->capacityUses())       
+    if (context->capacityUses())
         return visit(context->capacityUses());
-    if (context->requiredCapacities()) 
+    if (context->requiredCapacities())
         return visit(context->requiredCapacities());
-    if (context->sarlField())          
+    if (context->sarlField())
         return visit(context->sarlField());
-    if (context->sarlConstructor())    
+    if (context->sarlConstructor())
         return visit(context->sarlConstructor());
     return actionWithBody(*this, context->sarlAction(), context->block());
 }
- 
+
 std::any ASTBuilder::visitBehaviorMember(SARLParser::BehaviorMemberContext *context) {
-    if (context->behaviorUnit())       
+    if (context->behaviorUnit())
         return visit(context->behaviorUnit());
-    if (context->capacityUses())       
+    if (context->capacityUses())
         return visit(context->capacityUses());
-    if (context->requiredCapacities()) 
+    if (context->requiredCapacities())
         return visit(context->requiredCapacities());
-    if (context->sarlField())          
+    if (context->sarlField())
         return visit(context->sarlField());
-    if (context->sarlConstructor())    
+    if (context->sarlConstructor())
         return visit(context->sarlConstructor());
     return actionWithBody(*this, context->sarlAction(), context->block());
 }
- 
+
 std::any ASTBuilder::visitEventDecl(SARLParser::EventDeclContext *context) {
     auto node = std::make_shared<EventDecl>();
     node->name = context->name->getText();
@@ -338,7 +347,7 @@ std::any ASTBuilder::visitEventDecl(SARLParser::EventDeclContext *context) {
     }
     return std::shared_ptr<TopLevelType>(node);
 }
- 
+
 std::any ASTBuilder::visitAgentDecl(SARLParser::AgentDeclContext *context) {
     auto node = std::make_shared<AgentDecl>();
     node->name = context->name->getText();
@@ -350,7 +359,7 @@ std::any ASTBuilder::visitAgentDecl(SARLParser::AgentDeclContext *context) {
     }
     return std::shared_ptr<TopLevelType>(node);
 }
- 
+
 std::any ASTBuilder::visitCapacityDecl(SARLParser::CapacityDeclContext *context) {
     auto node = std::make_shared<CapacityDecl>();
     node->name = context->name->getText();
@@ -362,7 +371,7 @@ std::any ASTBuilder::visitCapacityDecl(SARLParser::CapacityDeclContext *context)
     }
     return std::shared_ptr<TopLevelType>(node);
 }
- 
+
 std::any ASTBuilder::visitSkillDecl(SARLParser::SkillDeclContext *context) {
     auto node = std::make_shared<SkillDecl>();
     node->name = context->name->getText();
@@ -377,7 +386,7 @@ std::any ASTBuilder::visitSkillDecl(SARLParser::SkillDeclContext *context) {
     }
     return std::shared_ptr<TopLevelType>(node);
 }
- 
+
 std::any ASTBuilder::visitBehaviorDecl(SARLParser::BehaviorDeclContext *context) {
     auto node = std::make_shared<BehaviorDecl>();
     node->name = context->name->getText();
@@ -389,7 +398,7 @@ std::any ASTBuilder::visitBehaviorDecl(SARLParser::BehaviorDeclContext *context)
     }
     return std::shared_ptr<TopLevelType>(node);
 }
- 
+
 std::any ASTBuilder::visitSarlField(SARLParser::SarlFieldContext *context) {
     auto node = std::make_shared<SarlField>();
     node->name  = context->name->getText();
@@ -402,7 +411,7 @@ std::any ASTBuilder::visitSarlField(SARLParser::SarlFieldContext *context) {
     }
     return std::shared_ptr<Member>(node);
 }
- 
+
 std::any ASTBuilder::visitSarlConstructor(SARLParser::SarlConstructorContext *context) {
     auto node = std::make_shared<SarlConstructor>();
     for (auto *param : context->param()) {
@@ -411,7 +420,7 @@ std::any ASTBuilder::visitSarlConstructor(SARLParser::SarlConstructorContext *co
     node->body = std::any_cast<Block>(visit(context->block()));
     return std::shared_ptr<Member>(node);
 }
- 
+
 std::any ASTBuilder::visitSarlAction(SARLParser::SarlActionContext *context) {
     auto node = std::make_shared<SarlAction>();
     node->name = context->name->getText();
@@ -424,7 +433,7 @@ std::any ASTBuilder::visitSarlAction(SARLParser::SarlActionContext *context) {
     // body stays empty here: the parent rule (agent/skill/behavior member) attaches it
     return std::shared_ptr<Member>(node);
 }
- 
+
 std::any ASTBuilder::visitBehaviorUnit(SARLParser::BehaviorUnitContext *context) {
     auto node = std::make_shared<BehaviourUnit>();
     node->eventType = std::any_cast<QualifiedName>(visit(context->eventType));
@@ -434,7 +443,7 @@ std::any ASTBuilder::visitBehaviorUnit(SARLParser::BehaviorUnitContext *context)
     node->body = std::any_cast<Block>(visit(context->block()));
     return std::shared_ptr<Member>(node);
 }
- 
+
 std::any ASTBuilder::visitCapacityUses(SARLParser::CapacityUsesContext *context) {
     auto node = std::make_shared<CapacityUses>();
     for (auto *capacity : context->capacities) {
@@ -442,7 +451,7 @@ std::any ASTBuilder::visitCapacityUses(SARLParser::CapacityUsesContext *context)
     }
     return std::shared_ptr<Member>(node);
 }
- 
+
 std::any ASTBuilder::visitRequiredCapacities(SARLParser::RequiredCapacitiesContext *context) {
     auto node = std::make_shared<RequiredCapacities>();
     for (auto *capacity : context->capacities) {
@@ -450,26 +459,26 @@ std::any ASTBuilder::visitRequiredCapacities(SARLParser::RequiredCapacitiesConte
     }
     return std::shared_ptr<Member>(node);
 }
- 
+
 std::any ASTBuilder::visitEventMember(SARLParser::EventMemberContext *context) {
     if (context->sarlField()) return visit(context->sarlField());
     return visit(context->sarlConstructor());
 }
- 
+
 std::any ASTBuilder::visitAgentMember(SARLParser::AgentMemberContext *context) {
-    if (context->behaviorUnit())       
+    if (context->behaviorUnit())
         return visit(context->behaviorUnit());
-    if (context->capacityUses())       
+    if (context->capacityUses())
         return visit(context->capacityUses());
-    if (context->requiredCapacities()) 
+    if (context->requiredCapacities())
         return visit(context->requiredCapacities());
-    if (context->sarlField())          
+    if (context->sarlField())
         return visit(context->sarlField());
-    if (context->sarlConstructor())    
+    if (context->sarlConstructor())
         return visit(context->sarlConstructor());
     return actionWithBody(*this, context->sarlAction(), context->block());
 }
- 
+
 std::any ASTBuilder::visitCapacityMember(SARLParser::CapacityMemberContext *context) {
     return visit(context->sarlAction());              // a capacity action has no body
 }

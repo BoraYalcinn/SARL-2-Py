@@ -28,6 +28,7 @@ public:
     std::any visitPackageDecl(SARLParser::PackageDeclContext *context) override;
     std::any visitImportDecl(SARLParser::ImportDeclContext *context) override;
     std::any visitQualifiedName(SARLParser::QualifiedNameContext *context) override;
+    std::any visitNewExpr(SARLParser::NewExprContext *context) override;
 
     // === Param / Block / Statement ===
     std::any visitParam(SARLParser::ParamContext *context) override;
