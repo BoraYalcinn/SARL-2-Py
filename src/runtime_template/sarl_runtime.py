@@ -1,9 +1,12 @@
 import threading
 
-class Initialize:
+class Event:
     pass
 
-class Destroy:
+class Initialize(Event):
+    pass
+
+class Destroy(Event):
     pass
 
 
@@ -14,12 +17,12 @@ class Agent:
     def _dispatch(self,event):
         name = type(event).__name__ # take class name
         method_name = "on_" + name # form method name
-        method = getattr(self,method_name,None) # does that agent has that method ? 
+        method = getattr(self,method_name,None) # does that agent has that method ?
         if method is not None:  # if yes call it
             method()
 
 
-class Logging:      
+class Logging:
     loggingName = "Test2 Agent"
 
     def info(self,message):
