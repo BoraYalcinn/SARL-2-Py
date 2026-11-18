@@ -137,6 +137,19 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         line(mangle(d->name) + " = " + expr(*d->init));
         return;
     }
+    if (auto i = dynamic_cast<const IfStatement *>(&stmt)) {
+        line("if " + expr(*i->condition) + ":");
+        indent_++;
+        emitBlock(i->thenBranch);
+        indent_--;
+        if (i->elseBranch) {
+            line("else:");
+            indent_++;
+            emitBlock(*i->elseBranch);
+            indent_--;
+        }
+        return;
+    }
     line("pass  # unsupported statement");
 }
 
