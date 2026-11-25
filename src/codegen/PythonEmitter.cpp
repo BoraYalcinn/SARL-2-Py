@@ -40,9 +40,24 @@ static std::string lastName(const QualifiedName &name){
     return name.qualifiedName.back();
 }
 
+static std::string guessType(const std::optional<QualifiedName> &declared,const std::shared_ptr<Expression> &init) {
+    if (declared) {
+        return lastName(*declared);
+    }
+    if (init) {
+        auto n = std::dynamic_pointer_cast<New>(init);
+        if (n) {
+            return lastName(n->type);
+        }
+    }
+    return "";
+}
+
+
 void PythonEmitter::emitAgent(const AgentDecl &agent) {
     // 1) gather agent's uses list
     usedCapacities_.clear();
+    varTypes_.clear();
     for (const auto &member : agent.members) {
         auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
         if (uses) {
@@ -67,6 +82,10 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         if (f) {
             fields.push_back(f);
             fieldNames_.push_back(f->name);
+            std::string t = guessType(f->type,f->init);
+            if (!t.empty()) {
+                varTypes_[f->name] = t;     
+            }
         }
     }
 
@@ -228,6 +247,10 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         std::string s = expr(*d->init);
         flushPending();
         line(mangle(d->name) + " = " + s);
+        std::string t = guessType(d->type,d->init);
+            if (!t.empty()) {
+                varTypes_[d->name] = t;     
+            }
         return;
     }
     if (auto i = dynamic_cast<const IfStatement *>(&stmt)) {
@@ -371,3 +394,4 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
     }
     line(text);
 }
+

@@ -16,4 +16,10 @@ void registerCoreApi(CapacityRegistry &registry) {
     registry.add({"Lifecycle", pkg, {}, {
         {"killMe", MemberKind::Method, {}, ""},
     }});
+
+    registry.add({"AtomicInteger", "java.util.concurrent.atomic", {}, {
+        {"decrementAndGet", MemberKind::Method, {}, "int"},
+        {"incrementAndGet", MemberKind::Method, {}, "int"},
+        {"get",MemberKind::Method,{},"int"}
+    }});
 }

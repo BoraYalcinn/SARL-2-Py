@@ -5,6 +5,7 @@
 
 #include "ast/node.h"
 #include "semantics/CapacityRegistry.h"
+#include <map>
 /*
 
 PythonEmitter.h is a file that is essential for our project !
@@ -47,6 +48,7 @@ class PythonEmitter{
         std::vector<std::string> *capture_ = nullptr;
         std::vector<std::string> pending_;
         int closureCounter_ = 0;
+        std::map<std::string, std::string> varTypes_;
 
         void line(const std::string &text);
         void blankLine();
@@ -58,4 +60,6 @@ class PythonEmitter{
         void emitImports(const FileToBeCompiled &file);
         void emitEvent(const EventDecl& ev);
         void flushPending();
+        
+
 };
