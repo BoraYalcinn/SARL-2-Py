@@ -57,6 +57,27 @@ static std::string guessType(const std::optional<QualifiedName> &declared,const 
     return "";
 }
 
+static int precedence(const Expression &e) {
+    if(dynamic_cast<const Or *>(&e)) return 1;
+    if(dynamic_cast<const And *>(&e)) return 2;
+    if(dynamic_cast<const Equality *>(&e)) return 3;
+    if(dynamic_cast<const Comparison *>(&e)) return 4;
+    if(dynamic_cast<const AddSub *>(&e)) return 5;
+    if(dynamic_cast<const MulDiv *>(&e)) return 6; 
+    return 100;   // atoms, calls, field accesses never need parentheses
+}
+
+
+std::string PythonEmitter::operand(const Expression &child, int parentPrec, bool isRight) {
+    std::string s = expr(child);
+    int p = precedence(child);
+    if(p < parentPrec || (p == parentPrec && isRight)){
+        return "(" + s + ")";
+    }
+    return s;
+}
+
+
 static void addUnique(std::vector<std::string> &names, const std::string &name) {
     if(std::find(names.begin(),names.end(),name) == names.end()){
         names.push_back(name);
@@ -161,11 +182,11 @@ std::string PythonEmitter::expr(const Expression &e) {
         return expr(*a->target) + " = " + expr(*a->value);
     }
     if (auto c = dynamic_cast<const Comparison *>(&e)) {
-        return expr(*c->left) + " " + c->op + " " + expr(*c->right);
+        return operand(*c->left, 4, false) + " " + c->op + " " + operand(*c->right, 4, true);
     }
     if (auto a = dynamic_cast<const AddSub *>(&e)) {
-        std::string l = expr(*a->left);
-        std::string r = expr(*a->right);
+        std::string l = operand(*a->left, 5, false);
+        std::string r = operand(*a->right, 5, true);
         if (a->op == "+" && (isStringExpr(*a->left) || isStringExpr(*a->right))) {
             if (!isStringExpr(*a->left)) {
                 l = "str(" + l + ")";
@@ -178,6 +199,21 @@ std::string PythonEmitter::expr(const Expression &e) {
     }
     if (auto s = dynamic_cast<const StringLiteral *>(&e)) {
         return "\"" + s->value + "\"";
+    }
+    if (auto m = dynamic_cast<const MulDiv *>(&e)) {
+        return operand(*m->left, 6, false) + " " + m->op + " " + operand(*m->right, 6, true);
+    }
+    if (auto q = dynamic_cast<const Equality *>(&e)) {
+        return operand(*q->left, 3, false) + " " + q->op + " " + operand(*q->right, 3, true);
+    }
+    if (auto n = dynamic_cast<const And *>(&e)) {
+        return operand(*n->left, 2, false) + " and " + operand(*n->right, 2, true);
+    }
+    if (auto o = dynamic_cast<const Or *>(&e)) {
+        return operand(*o->left, 1, false) + " or " + operand(*o->right, 1, true);
+    }
+    if (auto b = dynamic_cast<const BoolLiteral *>(&e)) {
+        return b->value ? "True" : "False";
     }
     if (auto f = dynamic_cast<const FieldAccess *>(&e)) {
         std::string py = expr(*f->object) + "." + f->fieldName;

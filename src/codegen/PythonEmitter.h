@@ -61,6 +61,6 @@ class PythonEmitter{
         void emitImports(const FileToBeCompiled &file);
         void emitEvent(const EventDecl& ev);
         void flushPending();
-
+        std::string operand(const Expression &child, int parentPrec, bool isRight);
 
 };
