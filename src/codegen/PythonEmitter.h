@@ -50,6 +50,7 @@ class PythonEmitter{
         int closureCounter_ = 0;
         std::map<std::string, std::string> varTypes_;
         std::vector<std::string> usedClasses_;
+        std::vector<std::string> actionNames_;
 
         void line(const std::string &text);
         void blankLine();
@@ -62,5 +63,6 @@ class PythonEmitter{
         void emitEvent(const EventDecl& ev);
         void flushPending();
         std::string operand(const Expression &child, int parentPrec, bool isRight);
+        void emitAction(const SarlAction &action);
 
 };
