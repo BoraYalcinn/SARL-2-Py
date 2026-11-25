@@ -1,0 +1,16 @@
+package test.demo
+
+event Ping { val count : Int = 0 }
+
+agent Calc {
+    var total : Int = 0
+    def compute(a : Int, b : Int = 2) : Int {
+        val r = a + b * 3
+        if (r > 10 && a != 0) {
+            total = total + r
+        } else {
+            total = 0
+        }
+        return r
+    }
+}
