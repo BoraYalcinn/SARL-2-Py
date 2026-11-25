@@ -33,7 +33,11 @@ void PythonEmitter::line(const std::string &text) {
 }
 
 void PythonEmitter::blankLine() {
-    out_ << "\n";
+    if (capture_) {
+        capture_->push_back("");
+    } else {
+        out_ << "\n";
+    }
 }
 
 static std::string lastName(const QualifiedName &name){
@@ -53,6 +57,11 @@ static std::string guessType(const std::optional<QualifiedName> &declared,const 
     return "";
 }
 
+static void addUnique(std::vector<std::string> &names, const std::string &name) {
+    if(std::find(names.begin(),names.end(),name) == names.end()){
+        names.push_back(name);
+    }
+}
 
 void PythonEmitter::emitAgent(const AgentDecl &agent) {
     // 1) gather agent's uses list
@@ -171,9 +180,21 @@ std::string PythonEmitter::expr(const Expression &e) {
         return "\"" + s->value + "\"";
     }
     if (auto f = dynamic_cast<const FieldAccess *>(&e)) {
-        return expr(*f->object) + "." + f->fieldName;
+        std::string py = expr(*f->object) + "." + f->fieldName;
+        auto id = dynamic_cast<const Identifier *>(f->object.get());
+        if (id) {
+            auto it = varTypes_.find(id->name);
+            if (it != varTypes_.end()) {
+                const CapacityMember *m = registry_.findMember(it->second, f->fieldName);
+                if(m && m->kind == MemberKind::Method){
+                    py += "()";
+                }
+            }
+        }
+    return py;
     }
     if (auto n = dynamic_cast<const New *>(&e)) {
+        addUnique(usedClasses_, lastName(n->type));
         std::string args;
         for(auto arg : n->args){
             if(!args.empty()){
@@ -224,6 +245,10 @@ std::string PythonEmitter::expr(const Expression &e) {
 }
 
 void PythonEmitter::flushPending() {
+    if (pending_.empty()) {
+        return;                       
+    }
+    blankLine();
     for (const auto &p : pending_) {
         if (capture_) {
             capture_->push_back(p);
@@ -231,6 +256,7 @@ void PythonEmitter::flushPending() {
             out_ << p << "\n";
         }
     }
+    blankLine();
     pending_.clear();
 }
 
@@ -281,24 +307,24 @@ void PythonEmitter::emitBlock(const Block &block) {
 }
 
 void PythonEmitter::emit(const FileToBeCompiled &file) {
-    emitImports(file);
+    usedClasses_.clear();
+    std::vector<std::string> body;
+    capture_ = &body;                 
 
     std::string mainAgent;
     for (const auto &type : file.types) {
         auto event = std::dynamic_pointer_cast<EventDecl>(type);
-        if (event) {        // EventDecl
+        if (event) {
             blankLine();
             emitEvent(*event);
             continue;
         }
-        // continue with the next type
         auto agent = std::dynamic_pointer_cast<AgentDecl>(type);
-        if (agent) { // AgentDecl
+        if (agent) {
             blankLine();
             emitAgent(*agent);
-
-            if(mainAgent.empty()){
-                mainAgent = agent ->name;
+            if (mainAgent.empty()) {
+                mainAgent = agent->name;
             }
         }
     }
@@ -309,6 +335,12 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
         indent_++;
         line("run(" + mainAgent + ")");
         indent_--;
+    }
+
+    capture_ = nullptr;               
+    emitImports(file);                
+    for (const auto &l : body) {      
+        out_ << l << "\n";
     }
 }
 
@@ -323,11 +355,7 @@ std::string PythonEmitter::selfName(const std::string &name){
     return "self." + mangle(name);
 }
 
-static void addUnique(std::vector<std::string> &names, const std::string &name) {
-    if(std::find(names.begin(),names.end(),name) == names.end()){
-        names.push_back(name);
-    }
-}
+
 void PythonEmitter::emitEvent(const EventDecl& ev) {
     std::string base = "Event";
     if(ev.superClass){
@@ -380,6 +408,12 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
                     addUnique(names, lastName(cap));
                 }
             }
+        }
+    }
+
+    for (const auto &c : usedClasses_) {
+        if (registry_.find(c)) {
+            addUnique(names, c);
         }
     }
 
