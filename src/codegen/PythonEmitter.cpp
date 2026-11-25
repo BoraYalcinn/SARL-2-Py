@@ -123,20 +123,9 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
             }
         }
     }
-
+    
     if (!fields.empty()) {
-        blankLine();
-        line("def __init__(self):");
-        indent_++;
-        line("super().__init__()");
-        for (const auto &f : fields) {
-            if (f->init) {
-                line("self." + mangle(f->name) + " = " + expr(*f->init));
-            } else {
-                line("self." + mangle(f->name) + " = None");
-            }
-        }
-        indent_--;
+        emitFieldInit(fields);
     }
 
     for (const auto &member : agent.members) {
@@ -149,6 +138,21 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         if (action) {
             blankLine();
             emitAction(*action);
+        }
+    }
+    indent_--;
+}
+
+void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields) {
+    blankLine();
+    line("def __init__(self):");
+    indent_++;
+    line("super().__init__()");
+    for (const auto &f : fields) {
+        if (f->init) {
+            line("self." + mangle(f->name) + " = " + expr(*f->init));
+        } else {
+            line("self." + mangle(f->name) + " = None");
         }
     }
     indent_--;
@@ -438,12 +442,23 @@ std::string PythonEmitter::selfName(const std::string &name){
 
 void PythonEmitter::emitEvent(const EventDecl& ev) {
     std::string base = "Event";
-    if(ev.superClass){
+    if (ev.superClass) {
         base = lastName(*ev.superClass);
     }
     line("class " + ev.name + "(" + base + "):");
     indent_++;
-    line("pass");
+    std::vector<std::shared_ptr<SarlField>> fields;
+    for (const auto &member : ev.members) {
+        auto f = std::dynamic_pointer_cast<SarlField>(member);
+        if (f) {
+            fields.push_back(f);
+        }
+    }
+    if (fields.empty()) {
+        line("pass");
+    } else {
+        emitFieldInit(fields);
+    }
     indent_--;
 }
 
