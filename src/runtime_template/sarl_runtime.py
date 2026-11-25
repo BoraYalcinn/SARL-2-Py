@@ -32,7 +32,36 @@ class Schedules:
     def in_(self,delay_ms,task):
         timer = threading.Timer(delay_ms / 1000, task)
         timer.start()
+    def every(self,period_ms,task):
+        def tick():
+            if self._done.is_set():
+                return
+            start()
+            task()
+        def start():
+            timer = threading.Timer(period_ms / 1000,tick)
+            timer.daemon = True
+            timer.start()
+        start()
 
+class AtomicInteger:
+    def __init__(self, initial=0):
+        self._value = initial
+        self._lock = threading.Lock()   
+
+    def decrementAndGet(self):
+        with self._lock:
+            self._value -= 1
+            return self._value
+    def incrementAndGet(self):
+        with self._lock:
+            self._value += 1
+            return self._value
+    def get(self):
+        with self._lock:
+            return self._value
+
+    
 class Lifecycle:
     def killMe(self):
         self._dispatch(Destroy()) # first destroy
