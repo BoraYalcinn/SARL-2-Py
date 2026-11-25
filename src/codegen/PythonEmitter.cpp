@@ -57,6 +57,27 @@ static std::string guessType(const std::optional<QualifiedName> &declared,const 
     return "";
 }
 
+static int precedence(const Expression &e) {
+    if(dynamic_cast<const Or *>(&e)) return 1;
+    if(dynamic_cast<const And *>(&e)) return 2;
+    if(dynamic_cast<const Equality *>(&e)) return 3;
+    if(dynamic_cast<const Comparison *>(&e)) return 4;
+    if(dynamic_cast<const AddSub *>(&e)) return 5;
+    if(dynamic_cast<const MulDiv *>(&e)) return 6; 
+    return 100;   // atoms, calls, field accesses never need parentheses
+}
+
+
+std::string PythonEmitter::operand(const Expression &child, int parentPrec, bool isRight) {
+    std::string s = expr(child);
+    int p = precedence(child);
+    if(p < parentPrec || (p == parentPrec && isRight)){
+        return "(" + s + ")";
+    }
+    return s;
+}
+
+
 static void addUnique(std::vector<std::string> &names, const std::string &name) {
     if(std::find(names.begin(),names.end(),name) == names.end()){
         names.push_back(name);
@@ -67,12 +88,17 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
     // 1) gather agent's uses list
     usedCapacities_.clear();
     varTypes_.clear();
+    actionNames_.clear();
     for (const auto &member : agent.members) {
         auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
         if (uses) {
             for(QualifiedName capName : uses->capacities){
                 usedCapacities_.push_back(lastName(capName));
             }
+        }
+        auto act = std::dynamic_pointer_cast<SarlAction>(member);
+        if (act) {
+            actionNames_.push_back(act->name);
         }
     }
     // 2) construct the "class HelloAgent(Agent, Lifecycle, Schedules, Logging):" line
@@ -97,27 +123,36 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
             }
         }
     }
-
+    
     if (!fields.empty()) {
-        blankLine();
-        line("def __init__(self):");
-        indent_++;
-        line("super().__init__()");
-        for (const auto &f : fields) {
-            if (f->init) {
-                line("self." + mangle(f->name) + " = " + expr(*f->init));
-            } else {
-                line("self." + mangle(f->name) + " = None");
-            }
-        }
-        indent_--;
+        emitFieldInit(fields);
     }
 
-    for(const auto &member : agent.members){
+    for (const auto &member : agent.members) {
         auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
-        if(unit){
+        if (unit) {
             blankLine();
             emitBehaviourUnit(*unit);
+        }
+        auto action = std::dynamic_pointer_cast<SarlAction>(member);
+        if (action) {
+            blankLine();
+            emitAction(*action);
+        }
+    }
+    indent_--;
+}
+
+void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields) {
+    blankLine();
+    line("def __init__(self):");
+    indent_++;
+    line("super().__init__()");
+    for (const auto &f : fields) {
+        if (f->init) {
+            line("self." + mangle(f->name) + " = " + expr(*f->init));
+        } else {
+            line("self." + mangle(f->name) + " = None");
         }
     }
     indent_--;
@@ -127,6 +162,24 @@ void PythonEmitter::emitBehaviourUnit(const BehaviourUnit &unit){
     line("def on_" + lastName(unit.eventType) + "(self):");
     indent_++;
     emitBlock(unit.body);
+    indent_--;
+}
+
+void PythonEmitter::emitAction(const SarlAction &action) {
+    std::string params = "self";
+    for (const auto &p : action.params) {
+        params += ", " + mangle(p.name);
+        if(p.defaultValue){
+            params += "=" + expr(*p.defaultValue);
+        }
+    }
+    line("def " + mangle(action.name) + "(" + params + "):");
+    indent_++;
+    if(action.body){
+        emitBlock(*action.body);
+    }else{
+        line("pass");
+    }
     indent_--;
 }
 
@@ -161,11 +214,11 @@ std::string PythonEmitter::expr(const Expression &e) {
         return expr(*a->target) + " = " + expr(*a->value);
     }
     if (auto c = dynamic_cast<const Comparison *>(&e)) {
-        return expr(*c->left) + " " + c->op + " " + expr(*c->right);
+        return operand(*c->left, 4, false) + " " + c->op + " " + operand(*c->right, 4, true);
     }
     if (auto a = dynamic_cast<const AddSub *>(&e)) {
-        std::string l = expr(*a->left);
-        std::string r = expr(*a->right);
+        std::string l = operand(*a->left, 5, false);
+        std::string r = operand(*a->right, 5, true);
         if (a->op == "+" && (isStringExpr(*a->left) || isStringExpr(*a->right))) {
             if (!isStringExpr(*a->left)) {
                 l = "str(" + l + ")";
@@ -178,6 +231,21 @@ std::string PythonEmitter::expr(const Expression &e) {
     }
     if (auto s = dynamic_cast<const StringLiteral *>(&e)) {
         return "\"" + s->value + "\"";
+    }
+    if (auto m = dynamic_cast<const MulDiv *>(&e)) {
+        return operand(*m->left, 6, false) + " " + m->op + " " + operand(*m->right, 6, true);
+    }
+    if (auto q = dynamic_cast<const Equality *>(&e)) {
+        return operand(*q->left, 3, false) + " " + q->op + " " + operand(*q->right, 3, true);
+    }
+    if (auto n = dynamic_cast<const And *>(&e)) {
+        return operand(*n->left, 2, false) + " and " + operand(*n->right, 2, true);
+    }
+    if (auto o = dynamic_cast<const Or *>(&e)) {
+        return operand(*o->left, 1, false) + " or " + operand(*o->right, 1, true);
+    }
+    if (auto b = dynamic_cast<const BoolLiteral *>(&e)) {
+        return b->value ? "True" : "False";
     }
     if (auto f = dynamic_cast<const FieldAccess *>(&e)) {
         std::string py = expr(*f->object) + "." + f->fieldName;
@@ -292,6 +360,18 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         }
         return;
     }
+
+    if (auto r = dynamic_cast<const Return *>(&stmt)) {
+        if (r->returnStatement) {
+            std::string s = expr(*r->returnStatement);
+            flushPending();
+            line("return " + s);
+        } else {
+            line("return");
+        }
+        return;
+    }
+
     line("pass  # unsupported statement");
 }
 
@@ -342,11 +422,15 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
     for (const auto &l : body) {      
         out_ << l << "\n";
     }
+
 }
 
 std::string PythonEmitter::selfName(const std::string &name){
     auto provider = registry_.findProvider(name,usedCapacities_);
     if (std::find(fieldNames_.begin(), fieldNames_.end(), name) != fieldNames_.end()) {
+        return "self." + mangle(name);
+    }
+    if (std::find(actionNames_.begin(), actionNames_.end(), name) != actionNames_.end()) {
         return "self." + mangle(name);
     }
     if(!provider){
@@ -358,12 +442,23 @@ std::string PythonEmitter::selfName(const std::string &name){
 
 void PythonEmitter::emitEvent(const EventDecl& ev) {
     std::string base = "Event";
-    if(ev.superClass){
+    if (ev.superClass) {
         base = lastName(*ev.superClass);
     }
     line("class " + ev.name + "(" + base + "):");
     indent_++;
-    line("pass");
+    std::vector<std::shared_ptr<SarlField>> fields;
+    for (const auto &member : ev.members) {
+        auto f = std::dynamic_pointer_cast<SarlField>(member);
+        if (f) {
+            fields.push_back(f);
+        }
+    }
+    if (fields.empty()) {
+        line("pass");
+    } else {
+        emitFieldInit(fields);
+    }
     indent_--;
 }
 
