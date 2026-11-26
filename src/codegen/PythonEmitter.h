@@ -51,6 +51,7 @@ class PythonEmitter{
         std::map<std::string, std::string> varTypes_;
         std::vector<std::string> usedClasses_;
         std::vector<std::string> actionNames_;
+        std::map<std::string, const AgentDecl *> agents_;
 
         void line(const std::string &text);
         void blankLine();
