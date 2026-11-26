@@ -46,6 +46,16 @@ static std::string lastName(const QualifiedName &name){
     return name.qualifiedName.back();
 }
 
+static bool hasInitialize(const AgentDecl &agent) {
+    for (const auto &member : agent.members) {
+        auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
+        if (unit && lastName(unit->eventType) == "Initialize") {
+            return true;
+        }
+    }
+    return false;
+}
+
 static std::string guessType(const std::optional<QualifiedName> &declared,const std::shared_ptr<Expression> &init) {
     if (declared) {
         return lastName(*declared);
@@ -125,6 +135,28 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
     }
     header += "):";
     line(header);
+    const AgentDecl *parent = nullptr;
+    if (agent.superClass) {
+        auto it = agents_.find(lastName(*agent.superClass));
+        if (it != agents_.end()) {
+            parent = it->second;
+        }
+    }
+    for (int depth = 0; parent && depth < 16; depth++) {
+        for (const auto &member : parent->members) {
+            auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
+            if (uses) {
+                for (const auto &capName : uses->capacities) {
+                    addUnique(usedCapacities_, lastName(capName));
+                }
+            }
+        }
+        if (!parent->superClass) {
+            break;
+        }
+        auto it = agents_.find(lastName(*parent->superClass));
+        parent = (it != agents_.end()) ? it->second : nullptr;
+    }
     indent_++;
     // fields -> __init__
     std::vector<std::shared_ptr<SarlField>> fields;
@@ -141,6 +173,7 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         }
     }
 
+    bool wroteMember = !fields.empty();
     if (!fields.empty()) {
         emitFieldInit(fields);
     }
@@ -150,15 +183,20 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         if (unit) {
             blankLine();
             emitBehaviourUnit(*unit);
+            wroteMember = true;
         }
         auto action = std::dynamic_pointer_cast<SarlAction>(member);
         if (action) {
             blankLine();
             emitAction(*action);
+            wroteMember = true;
         }
         if (std::dynamic_pointer_cast<SarlConstructor>(member)) {
             throw std::runtime_error("unsupported member: constructor");
         }
+    }
+    if (!wroteMember) {
+        line("pass");
     }
     indent_--;
 }
@@ -410,8 +448,16 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
     usedClasses_.clear();
     std::vector<std::string> body;
     capture_ = &body;
+    agents_.clear();
+    for (const auto &type : file.types) {
+        auto a = std::dynamic_pointer_cast<AgentDecl>(type);
+        if (a) {
+            agents_[a->name] = a.get();
+        }
+    }
 
     std::string mainAgent;
+    bool mainHasInit = false;
     for (const auto &type : file.types) {
         auto event = std::dynamic_pointer_cast<EventDecl>(type);
         if (event) {
@@ -423,8 +469,9 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
         if (agent) {
             blankLine();
             emitAgent(*agent);
-            if (mainAgent.empty()) {
+            if (mainAgent.empty() || (!mainHasInit && hasInitialize(*agent))) {
                 mainAgent = agent->name;
+                mainHasInit = hasInitialize(*agent);
             }
             continue;
         }

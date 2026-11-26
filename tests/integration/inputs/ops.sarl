@@ -1,0 +1,11 @@
+agent A {
+    uses Logging
+    uses Lifecycle
+    on Initialize {
+        info("a " + (1 + 2) * 3)
+        info("b " + (10 - 4 - 3))
+        info("c " + (10 - (4 - 3)))
+        info("d " + (1 < 2 && 3 == 3 || false))
+        killMe
+    }
+}

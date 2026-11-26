@@ -1,0 +1,14 @@
+agent Base {
+    uses Logging
+}
+agent Child extends Base {
+    uses Lifecycle
+    on Initialize {
+        var i = 0
+        while (i < 3) {
+            info("i " + i)
+            i = i + 1
+        }
+        killMe
+    }
+}

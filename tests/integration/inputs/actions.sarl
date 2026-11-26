@@ -1,0 +1,15 @@
+agent B {
+    uses Logging
+    uses Lifecycle
+    def max(a : Int, b : Int) : Int {
+        if (a > b) {
+            return a
+        } else {
+            return b
+        }
+    }
+    on Initialize {
+        info("max " + max(3, 7))
+        killMe
+    }
+}
