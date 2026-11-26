@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <stdexcept>
+#include <typeinfo>
 /*
 How the emitter works
 
@@ -327,7 +329,7 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return selfName(call->functionName) + "(" + args + ")";
     }
-    return "<unsupported>";
+    throw std::runtime_error(std::string("unsupported expression: ") + typeid(e).name());
 }
 
 void PythonEmitter::flushPending() {
@@ -396,8 +398,7 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         }
         return;
     }
-
-    line("pass  # unsupported statement");
+    throw std::runtime_error(std::string("unsupported statement: ") + typeid(stmt).name());
 }
 
 void PythonEmitter::emitBlock(const Block &block) {
