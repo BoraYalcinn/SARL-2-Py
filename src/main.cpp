@@ -41,6 +41,11 @@ int main(int argc, char **argv) {
   CapacityRegistry reg;
   registerCoreApi(reg);
   PythonEmitter emitter(std::cout, reg);
-  emitter.emit(file);
+  try {
+      emitter.emit(file);
+  } catch (const std::exception &err) {
+    std::cerr << "error: " << err.what() << "\n";
+    return 1;
+  }
   return 0;
 }

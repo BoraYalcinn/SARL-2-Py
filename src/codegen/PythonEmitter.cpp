@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <stdexcept>
+#include <typeinfo>
 /*
 How the emitter works
 
@@ -80,10 +82,10 @@ std::string PythonEmitter::operand(const Expression &child, int parentPrec, bool
 std::string PythonEmitter::joinArgs(const std::vector<std::shared_ptr<Expression>> &args) {
     std::string out;
     for (const auto &arg : args) {
-        if(!out.empty()){
+        if (!out.empty()) {
             out += ", ";
-            out += expr(*arg);
         }
+        out += expr(*arg);
     }
     return out;
 }
@@ -154,6 +156,9 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
             blankLine();
             emitAction(*action);
         }
+        if (std::dynamic_pointer_cast<SarlConstructor>(member)) {
+            throw std::runtime_error("unsupported member: constructor");
+        }
     }
     indent_--;
 }
@@ -174,6 +179,9 @@ void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> 
 }
 
 void PythonEmitter::emitBehaviourUnit(const BehaviourUnit &unit){
+    if (unit.guard) {
+        throw std::runtime_error("unsupported: guard on an 'on' handler");
+    }
     line("def on_" + lastName(unit.eventType) + "(self):");
     indent_++;
     emitBlock(unit.body);
@@ -282,22 +290,10 @@ std::string PythonEmitter::expr(const Expression &e) {
     if (auto n = dynamic_cast<const New *>(&e)) {
         addUnique(usedClasses_, lastName(n->type));
         std::string args = joinArgs(n->args);
-        for(auto arg : n->args){
-            if(!args.empty()){
-                args += ", ";
-            }
-            args += expr(*arg);
-        }
         return lastName(n->type) + "(" + args + ")";
     }
     if (auto call = dynamic_cast<const FunctionCall *>(&e)) {
         std::string args = joinArgs(call->args);
-        for( const auto &arg : call->args){
-            if(!args.empty()){
-                args += ", ";
-            }
-            args += expr(*arg);
-        }
         if (call->closure) {
             const auto &stmts = call->closure->statements;
             std::string lambda;
@@ -327,7 +323,7 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return selfName(call->functionName) + "(" + args + ")";
     }
-    return "<unsupported>";
+    throw std::runtime_error(std::string("unsupported expression: ") + typeid(e).name());
 }
 
 void PythonEmitter::flushPending() {
@@ -396,8 +392,7 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         }
         return;
     }
-
-    line("pass  # unsupported statement");
+    throw std::runtime_error(std::string("unsupported statement: ") + typeid(stmt).name());
 }
 
 void PythonEmitter::emitBlock(const Block &block) {
@@ -431,7 +426,9 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
             if (mainAgent.empty()) {
                 mainAgent = agent->name;
             }
+            continue;
         }
+        throw std::runtime_error(std::string("unsupported top-level type: ") + typeid(*type).name());
     }
 
     if (!mainAgent.empty()) {
