@@ -113,8 +113,12 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         }
     }
     // 2) construct the "class HelloAgent(Agent, Lifecycle, Schedules, Logging):" line
-    std::string header = "class " + agent.name + "(Agent";
-    for(std::string usedCap : usedCapacities_){
+    std::string base = "Agent";
+    if (agent.superClass) {
+        base = lastName(*agent.superClass);
+    }
+    std::string header = "class " + agent.name + "(" + base;
+    for (std::string usedCap : usedCapacities_) {
         header += ", " + usedCap;
     }
     header += "):";
