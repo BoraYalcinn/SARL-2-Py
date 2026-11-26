@@ -65,5 +65,6 @@ class PythonEmitter{
         std::string operand(const Expression &child, int parentPrec, bool isRight);
         void emitAction(const SarlAction &action);
         void emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields);
+        std::string joinArgs(const std::vector<std::shared_ptr<Expression>> &args);
 
 };

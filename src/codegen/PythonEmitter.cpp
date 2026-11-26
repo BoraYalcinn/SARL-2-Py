@@ -63,7 +63,7 @@ static int precedence(const Expression &e) {
     if(dynamic_cast<const Equality *>(&e)) return 3;
     if(dynamic_cast<const Comparison *>(&e)) return 4;
     if(dynamic_cast<const AddSub *>(&e)) return 5;
-    if(dynamic_cast<const MulDiv *>(&e)) return 6; 
+    if(dynamic_cast<const MulDiv *>(&e)) return 6;
     return 100;   // atoms, calls, field accesses never need parentheses
 }
 
@@ -75,6 +75,17 @@ std::string PythonEmitter::operand(const Expression &child, int parentPrec, bool
         return "(" + s + ")";
     }
     return s;
+}
+
+std::string PythonEmitter::joinArgs(const std::vector<std::shared_ptr<Expression>> &args) {
+    std::string out;
+    for (const auto &arg : args) {
+        if(!out.empty()){
+            out += ", ";
+            out += expr(*arg);
+        }
+    }
+    return out;
 }
 
 
@@ -102,8 +113,12 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         }
     }
     // 2) construct the "class HelloAgent(Agent, Lifecycle, Schedules, Logging):" line
-    std::string header = "class " + agent.name + "(Agent";
-    for(std::string usedCap : usedCapacities_){
+    std::string base = "Agent";
+    if (agent.superClass) {
+        base = lastName(*agent.superClass);
+    }
+    std::string header = "class " + agent.name + "(" + base;
+    for (std::string usedCap : usedCapacities_) {
         header += ", " + usedCap;
     }
     header += "):";
@@ -119,11 +134,11 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
             fieldNames_.push_back(f->name);
             std::string t = guessType(f->type,f->init);
             if (!t.empty()) {
-                varTypes_[f->name] = t;     
+                varTypes_[f->name] = t;
             }
         }
     }
-    
+
     if (!fields.empty()) {
         emitFieldInit(fields);
     }
@@ -259,11 +274,14 @@ std::string PythonEmitter::expr(const Expression &e) {
                 }
             }
         }
-    return py;
+        return py;
+    }
+    if (auto mc = dynamic_cast<const MethodCall *>(&e)) {
+        return expr(*mc->object) + "." + mc->methodName + "(" + joinArgs(mc->args) + ")";
     }
     if (auto n = dynamic_cast<const New *>(&e)) {
         addUnique(usedClasses_, lastName(n->type));
-        std::string args;
+        std::string args = joinArgs(n->args);
         for(auto arg : n->args){
             if(!args.empty()){
                 args += ", ";
@@ -273,7 +291,7 @@ std::string PythonEmitter::expr(const Expression &e) {
         return lastName(n->type) + "(" + args + ")";
     }
     if (auto call = dynamic_cast<const FunctionCall *>(&e)) {
-        std::string args;
+        std::string args = joinArgs(call->args);
         for( const auto &arg : call->args){
             if(!args.empty()){
                 args += ", ";
@@ -314,7 +332,7 @@ std::string PythonEmitter::expr(const Expression &e) {
 
 void PythonEmitter::flushPending() {
     if (pending_.empty()) {
-        return;                       
+        return;
     }
     blankLine();
     for (const auto &p : pending_) {
@@ -343,8 +361,15 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         line(mangle(d->name) + " = " + s);
         std::string t = guessType(d->type,d->init);
             if (!t.empty()) {
-                varTypes_[d->name] = t;     
+                varTypes_[d->name] = t;
             }
+        return;
+    }
+    if (auto w = dynamic_cast<const WhileStatement *>(&stmt)) {
+        line("while " + expr(*w->condition) + ":");
+        indent_++;
+        emitBlock(w->block);
+        indent_--;
         return;
     }
     if (auto i = dynamic_cast<const IfStatement *>(&stmt)) {
@@ -389,7 +414,7 @@ void PythonEmitter::emitBlock(const Block &block) {
 void PythonEmitter::emit(const FileToBeCompiled &file) {
     usedClasses_.clear();
     std::vector<std::string> body;
-    capture_ = &body;                 
+    capture_ = &body;
 
     std::string mainAgent;
     for (const auto &type : file.types) {
@@ -417,9 +442,9 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
         indent_--;
     }
 
-    capture_ = nullptr;               
-    emitImports(file);                
-    for (const auto &l : body) {      
+    capture_ = nullptr;
+    emitImports(file);
+    for (const auto &l : body) {
         out_ << l << "\n";
     }
 
@@ -523,4 +548,3 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
     }
     line(text);
 }
-
