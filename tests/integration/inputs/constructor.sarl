@@ -1,0 +1,15 @@
+event Ping {
+    var count : Int
+    new(c : Int) {
+        count = c
+    }
+}
+agent A {
+    uses Logging
+    uses Lifecycle
+    on Initialize {
+        var p = new Ping(3)
+        info("c " + p.count)
+        killMe
+    }
+}

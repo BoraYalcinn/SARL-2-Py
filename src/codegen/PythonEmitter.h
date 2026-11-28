@@ -65,7 +65,7 @@ class PythonEmitter{
         void flushPending();
         std::string operand(const Expression &child, int parentPrec, bool isRight);
         void emitAction(const SarlAction &action);
-        void emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields);
+        void emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields,const std::shared_ptr<SarlConstructor> &ctor);
         std::string joinArgs(const std::vector<std::shared_ptr<Expression>> &args);
 
 };
