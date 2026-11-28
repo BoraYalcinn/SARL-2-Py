@@ -400,6 +400,14 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return selfName(call->functionName) + "(" + args + ")";
     }
+    if (auto r = dynamic_cast<const Range *>(&e)) {
+        std::string l = operand(*r->left, 5, false);
+        std::string h = operand(*r->right, 5, false);
+        if (!r->exclusive) {
+            h += " + 1";
+        }
+        return "range(" + l + ", " + h + ")";
+    }
     throw std::runtime_error(std::string("unsupported expression: ") + typeid(e).name());
 }
 
@@ -467,6 +475,15 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         } else {
             line("return");
         }
+        return;
+    }
+    if (auto f = dynamic_cast<const ForStatement *>(&stmt)) {
+        std::string it = expr(*f->iterable);
+        flushPending();
+        line("for " + mangle(f->var) + " in " + it + ":");
+        indent_++;
+        emitBlock(f->body);
+        indent_--;
         return;
     }
     throw std::runtime_error(std::string("unsupported statement: ") + typeid(stmt).name());

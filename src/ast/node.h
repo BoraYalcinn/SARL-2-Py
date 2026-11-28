@@ -116,6 +116,12 @@ struct BoolLiteral : Expression{
     bool value;
 };
 
+struct Range : Expression{
+    std::shared_ptr<Expression> left;
+    std::shared_ptr<Expression> right;
+    bool exclusive;   // true for a..<b, false for a..b
+};
+
 struct QualifiedName{
     std::vector<std::string> qualifiedName;
 };
@@ -176,7 +182,7 @@ struct WhileStatement : Statement{
 
 struct ForStatement :  Statement{
     std::string var;
-    QualifiedName type;
+    std::shared_ptr<Expression> iterable;
     Block body;
 };
 

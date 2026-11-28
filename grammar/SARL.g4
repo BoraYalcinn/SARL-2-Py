@@ -83,6 +83,7 @@ expression
     | expression '.' IDENTIFIER                                          # fieldAccess
     | expression op=('*'|'/') expression                                 # mulDiv
     | expression op=('+'|'-') expression                                 # addSub
+    | expression op=('..'|'..<') expression                              # range
     | expression op=('<'|'>'|'<='|'>=') expression                       # comparison
     | expression op=('=='|'!=') expression                               # equality
     | expression '&&' expression                                         # and
@@ -137,7 +138,7 @@ whileStatement
     ;
 
 forStatement
-    : 'for' '(' var=IDENTIFIER ':' type=qualifiedName ')' body=block
+    : 'for' '(' var=IDENTIFIER ':' iterable=expression ')' body=block
     ;
 
 blockStatement

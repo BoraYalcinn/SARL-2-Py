@@ -39,6 +39,7 @@ public:
     std::any visitBlockStatement(SARLParser::BlockStatementContext *context) override;
     std::any visitLocalVarDecl(SARLParser::LocalVarDeclContext *context) override;
     std::any visitReturnStatement(SARLParser::ReturnStatementContext *context) override;
+    std::any visitRange(SARLParser::RangeContext *context) override;
 
     // === TopLevel Type ===
     std::any visitTopLevelType(SARLParser::TopLevelTypeContext *context) override;
