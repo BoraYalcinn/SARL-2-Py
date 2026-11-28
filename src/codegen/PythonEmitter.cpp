@@ -217,12 +217,16 @@ void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> 
 }
 
 void PythonEmitter::emitBehaviourUnit(const BehaviourUnit &unit){
-    if (unit.guard) {
-        throw std::runtime_error("unsupported: guard on an 'on' handler");
-    }
     line("def on_" + lastName(unit.eventType) + "(self):");
     indent_++;
-    emitBlock(unit.body);
+    if (unit.guard) {
+        line("if " + expr(*unit.guard) + ":");
+        indent_++;
+        emitBlock(unit.body);
+        indent_--;
+    } else {
+        emitBlock(unit.body);
+    }
     indent_--;
 }
 
