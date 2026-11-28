@@ -1,4 +1,4 @@
-from sarl_runtime import Agent, Capacity, Skill, Initialize, Lifecycle, Logging, run
+from sarl_runtime import Agent, Capacity, Skill, Initialize, Logging, Lifecycle, run
 
 class Greeter(Capacity):
 

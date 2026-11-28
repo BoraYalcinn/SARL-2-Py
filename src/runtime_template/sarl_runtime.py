@@ -15,6 +15,10 @@ class Capacity:
 class Skill:
     pass
 
+class Behavior:
+    def __init__(self, owner=None):
+        self.owner = owner
+
 class Agent:
     def __init__(self):
         self._done = threading.Event() # every agent has its own flag

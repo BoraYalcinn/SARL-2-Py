@@ -1,0 +1,14 @@
+event Ping
+behavior Counter {
+    uses Logging
+    var n = 0
+    on Ping {
+        info("ping")
+    }
+}
+agent A {
+    uses Lifecycle
+    on Initialize {
+        killMe
+    }
+}

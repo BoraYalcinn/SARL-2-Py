@@ -72,4 +72,5 @@ class PythonEmitter{
         void collectNames(const std::vector<std::shared_ptr<Member>> &members);
         void emitMembers(const std::vector<std::shared_ptr<Member>> &members);
         void emitSkill(const SkillDecl &skill);
+        void emitBehavior(const BehaviorDecl &behavior);
 };

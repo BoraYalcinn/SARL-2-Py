@@ -540,6 +540,12 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
             emitSkill(*skill);
             continue;
         }
+        auto behavior = std::dynamic_pointer_cast<BehaviorDecl>(type);
+        if (behavior) {
+            blankLine();
+            emitBehavior(*behavior);
+            continue;
+        }
         throw std::runtime_error(std::string("unsupported top-level type: ") + typeid(*type).name());
     }
 
@@ -651,6 +657,20 @@ void PythonEmitter::emitSkill(const SkillDecl &skill) {
     indent_--;
 }
 
+void PythonEmitter::emitBehavior(const BehaviorDecl &behavior) {
+    collectNames(behavior.members);
+    std::string header = "class " + behavior.name + "(";
+    header += behavior.superClass ? lastName(*behavior.superClass) : "Behavior";
+    for (const auto &c : usedCapacities_) {
+        header += ", " + c;
+    }
+    header += "):";
+    line(header);
+    indent_++;
+    emitMembers(behavior.members);
+    indent_--;
+}
+
 void PythonEmitter::emitEvent(const EventDecl& ev) {
     std::string base = "Event";
     if (ev.superClass) {
@@ -711,6 +731,9 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
         if (std::dynamic_pointer_cast<SkillDecl>(type)) {
             addUnique(names, "Skill");
         }
+        if (std::dynamic_pointer_cast<BehaviorDecl>(type)) {
+            addUnique(names, "Behavior");
+        }
     }
 
     // 1. pass: event types
@@ -728,26 +751,18 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
         }
     }
 
-    // 2. pass: capacities that come with "uses"
+    // 2. pass: capacities that come with "uses" (agents, skills and behaviors)
     for (const auto &type : file.types) {
-        auto agent = std::dynamic_pointer_cast<AgentDecl>(type);
-        if (!agent) continue;
-        for (const auto &member : agent->members) {
-            auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
-            if (uses) {
-                for (const auto &cap : uses->capacities) {
-                    std::string capName = lastName(cap);
-                    if (std::find(declaredCaps.begin(), declaredCaps.end(), capName) == declaredCaps.end()) {
-                        addUnique(names, capName);
-                    }
-                }
-            }
+        const std::vector<std::shared_ptr<Member>> *members = nullptr;
+        if (auto a = std::dynamic_pointer_cast<AgentDecl>(type)) {
+            members = &a->members;
+        } else if (auto s = std::dynamic_pointer_cast<SkillDecl>(type)) {
+            members = &s->members;
+        } else if (auto b = std::dynamic_pointer_cast<BehaviorDecl>(type)) {
+            members = &b->members;
         }
-    }
-    for (const auto &type : file.types) {
-        auto skill = std::dynamic_pointer_cast<SkillDecl>(type);
-        if (!skill) continue;
-        for (const auto &member : skill->members) {
+        if (!members) continue;
+        for (const auto &member : *members) {
             auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
             if (uses) {
                 for (const auto &cap : uses->capacities) {
