@@ -46,6 +46,21 @@ static std::string lastName(const QualifiedName &name){
     return name.qualifiedName.back();
 }
 
+template <typename Members>
+static std::shared_ptr<SarlConstructor> findConstructor(const Members &members) {
+    std::shared_ptr<SarlConstructor> found;
+    for (const auto &member : members) {
+        auto c = std::dynamic_pointer_cast<SarlConstructor>(member);
+        if (c) {
+            if (found) {
+                throw std::runtime_error("unsupported: more than one constructor (Python has no overloading)");
+            }
+            found = c;
+        }
+    }
+    return found;
+}
+
 static bool hasInitialize(const AgentDecl &agent) {
     for (const auto &member : agent.members) {
         auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
@@ -173,9 +188,10 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         }
     }
 
-    bool wroteMember = !fields.empty();
-    if (!fields.empty()) {
-        emitFieldInit(fields);
+    auto ctor = findConstructor(agent.members);
+    bool wroteMember = !fields.empty() || ctor;
+    if (!fields.empty() || ctor) {
+        emitFieldInit(fields, ctor);
     }
 
     for (const auto &member : agent.members) {
@@ -201,9 +217,18 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
     indent_--;
 }
 
-void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields) {
+void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields,const std::shared_ptr<SarlConstructor> & ctor) {
+    std::string params = "self";
+    if (ctor) {
+        for (const auto &p : ctor->params) {
+            params += ", " + mangle(p.name);
+            if (p.defaultValue) {
+                params += "=" + expr(*p.defaultValue);
+            }
+        }
+    }
     blankLine();
-    line("def __init__(self):");
+    line("def __init__(" + params + "):");
     indent_++;
     line("super().__init__()");
     for (const auto &f : fields) {
@@ -213,16 +238,23 @@ void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> 
             line("self." + mangle(f->name) + " = None");
         }
     }
+    if (ctor) {
+        emitBlock(ctor->body);
+    }
     indent_--;
 }
 
 void PythonEmitter::emitBehaviourUnit(const BehaviourUnit &unit){
-    if (unit.guard) {
-        throw std::runtime_error("unsupported: guard on an 'on' handler");
-    }
     line("def on_" + lastName(unit.eventType) + "(self):");
     indent_++;
-    emitBlock(unit.body);
+    if (unit.guard) {
+        line("if " + expr(*unit.guard) + ":");
+        indent_++;
+        emitBlock(unit.body);
+        indent_--;
+    } else {
+        emitBlock(unit.body);
+    }
     indent_--;
 }
 
@@ -516,17 +548,23 @@ void PythonEmitter::emitEvent(const EventDecl& ev) {
     }
     line("class " + ev.name + "(" + base + "):");
     indent_++;
+    fieldNames_.clear();
+    actionNames_.clear();
+    usedCapacities_.clear();
+    varTypes_.clear();
     std::vector<std::shared_ptr<SarlField>> fields;
     for (const auto &member : ev.members) {
         auto f = std::dynamic_pointer_cast<SarlField>(member);
         if (f) {
             fields.push_back(f);
+            fieldNames_.push_back(f->name);
         }
     }
-    if (fields.empty()) {
+    auto ctor = findConstructor(ev.members);
+    if (fields.empty() && !ctor) {
         line("pass");
     } else {
-        emitFieldInit(fields);
+        emitFieldInit(fields, ctor);
     }
     indent_--;
 }

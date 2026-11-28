@@ -1,0 +1,9 @@
+agent A {
+    uses Logging
+    uses Lifecycle
+    var n = 5
+    on Initialize [n > 3] {
+        info("big")
+        killMe
+    }
+}
