@@ -1,0 +1,18 @@
+capacity Greeter {
+    def greet(name : String)
+}
+skill GreeterImpl implements Greeter {
+    uses Logging
+    def greet(name : String) {
+        info("hi " + name)
+    }
+}
+agent A {
+    uses Greeter
+    uses Lifecycle
+    on Initialize {
+        setSkill(new GreeterImpl())
+        greet("bora")
+        killMe
+    }
+}
