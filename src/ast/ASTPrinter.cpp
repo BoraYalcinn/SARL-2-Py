@@ -46,6 +46,7 @@ static std::string str(const std::shared_ptr<Expression> &e) {
     if (auto *x = dynamic_cast<StringLiteral *>(p)) return "\"" + x->value + "\"";
     if (auto *x = dynamic_cast<BoolLiteral *>(p))   return x->value ? "true" : "false";
     if (auto *x = dynamic_cast<FieldAccess *>(p))   return str(x->object) + "." + x->fieldName;
+    if (auto *x = dynamic_cast<Range *>(p))         return "(" + str(x->left) + (x->exclusive ? "..<" : "..") + str(x->right) + ")";
     if (auto *x = dynamic_cast<FunctionCall *>(p)) {
         std::string s = x->functionName + "(";
         for (size_t i = 0; i < x->args.size(); ++i) {
@@ -100,7 +101,7 @@ static void printStatement(const std::shared_ptr<Statement> &s, std::ostream &ou
         out << pad(indent) << "while " << str(x->condition) << "\n";
         printBlock(x->block, out, indent + 1);
     } else if (auto *x = dynamic_cast<ForStatement *>(p)) {
-        out << pad(indent) << "for " << x->var << " : " << join(x->type) << "\n";
+        out << pad(indent) << "for " << x->var << " : " << str(x->iterable) << "\n";
         printBlock(x->body, out, indent + 1);
     } else {
         out << pad(indent) << "<unknown statement>\n";

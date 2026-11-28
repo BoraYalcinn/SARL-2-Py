@@ -239,9 +239,17 @@ std::any ASTBuilder::visitWhileStatement(SARLParser::WhileStatementContext *cont
 std::any ASTBuilder::visitForStatement(SARLParser::ForStatementContext *context) {
     auto node = std::make_shared<ForStatement>();
     node->var = context->var->getText();
-    node->type = std::any_cast<QualifiedName>(visit(context->type));
+    node->iterable = std::any_cast<std::shared_ptr<Expression>>(visit(context->iterable));
     node->body = std::any_cast<Block>(visit(context->body));
     return std::shared_ptr<Statement>(node);
+}
+
+std::any ASTBuilder::visitRange(SARLParser::RangeContext *context) {
+    auto node = std::make_shared<Range>();
+    node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(0)));
+    node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(1)));
+    node->exclusive = context->op->getText() == "..<";
+    return std::shared_ptr<Expression>(node);
 }
 
 std::any ASTBuilder::visitBlockStatement(SARLParser::BlockStatementContext *context) {
