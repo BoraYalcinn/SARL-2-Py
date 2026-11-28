@@ -122,15 +122,14 @@ static void addUnique(std::vector<std::string> &names, const std::string &name) 
     }
 }
 
-void PythonEmitter::emitAgent(const AgentDecl &agent) {
-    // 1) gather agent's uses list
+void PythonEmitter::collectNames(const std::vector<std::shared_ptr<Member>> &members) {
     usedCapacities_.clear();
     varTypes_.clear();
     actionNames_.clear();
-    for (const auto &member : agent.members) {
+    for (const auto &member : members) {
         auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
         if (uses) {
-            for(QualifiedName capName : uses->capacities){
+            for (const auto &capName : uses->capacities) {
                 usedCapacities_.push_back(lastName(capName));
             }
         }
@@ -139,6 +138,50 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
             actionNames_.push_back(act->name);
         }
     }
+}
+
+void PythonEmitter::emitMembers(const std::vector<std::shared_ptr<Member>> &members) {
+    std::vector<std::shared_ptr<SarlField>> fields;
+    fieldNames_.clear();
+    for (const auto &member : members) {
+        auto f = std::dynamic_pointer_cast<SarlField>(member);
+        if (f) {
+            fields.push_back(f);
+            fieldNames_.push_back(f->name);
+            std::string t = guessType(f->type, f->init);
+            if (!t.empty()) {
+                varTypes_[f->name] = t;
+            }
+        }
+    }
+    auto ctor = findConstructor(members);
+    bool wroteMember = !fields.empty() || ctor;
+    if (wroteMember) {
+        emitFieldInit(fields, ctor);
+    }
+    for (const auto &member : members) {
+        auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
+        if (unit) {
+            blankLine();
+            emitBehaviourUnit(*unit);
+            wroteMember = true;
+        }
+        auto action = std::dynamic_pointer_cast<SarlAction>(member);
+        if (action) {
+            blankLine();
+            emitAction(*action);
+            wroteMember = true;
+        }
+    }
+    if (!wroteMember) {
+        line("pass");
+    }
+}
+
+void PythonEmitter::emitAgent(const AgentDecl &agent) {
+    // 1) gather the 'uses' list and the action names
+    collectNames(agent.members);
+
     // 2) construct the "class HelloAgent(Agent, Lifecycle, Schedules, Logging):" line
     std::string base = "Agent";
     if (agent.superClass) {
@@ -150,6 +193,8 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
     }
     header += "):";
     line(header);
+
+    // inherited 'uses' are only for name resolution; the header already inherits in Python
     const AgentDecl *parent = nullptr;
     if (agent.superClass) {
         auto it = agents_.find(lastName(*agent.superClass));
@@ -172,48 +217,10 @@ void PythonEmitter::emitAgent(const AgentDecl &agent) {
         auto it = agents_.find(lastName(*parent->superClass));
         parent = (it != agents_.end()) ? it->second : nullptr;
     }
+
+    // 3) fields, constructor, handlers and actions
     indent_++;
-    // fields -> __init__
-    std::vector<std::shared_ptr<SarlField>> fields;
-    fieldNames_.clear();
-    for (const auto &member : agent.members) {
-        auto f = std::dynamic_pointer_cast<SarlField>(member);
-        if (f) {
-            fields.push_back(f);
-            fieldNames_.push_back(f->name);
-            std::string t = guessType(f->type,f->init);
-            if (!t.empty()) {
-                varTypes_[f->name] = t;
-            }
-        }
-    }
-
-    auto ctor = findConstructor(agent.members);
-    bool wroteMember = !fields.empty() || ctor;
-    if (!fields.empty() || ctor) {
-        emitFieldInit(fields, ctor);
-    }
-
-    for (const auto &member : agent.members) {
-        auto unit = std::dynamic_pointer_cast<BehaviourUnit>(member);
-        if (unit) {
-            blankLine();
-            emitBehaviourUnit(*unit);
-            wroteMember = true;
-        }
-        auto action = std::dynamic_pointer_cast<SarlAction>(member);
-        if (action) {
-            blankLine();
-            emitAction(*action);
-            wroteMember = true;
-        }
-        if (std::dynamic_pointer_cast<SarlConstructor>(member)) {
-            throw std::runtime_error("unsupported member: constructor");
-        }
-    }
-    if (!wroteMember) {
-        line("pass");
-    }
+    emitMembers(agent.members);
     indent_--;
 }
 
@@ -487,6 +494,19 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
             agents_[a->name] = a.get();
         }
     }
+    userCapacities_.clear();
+    for (const auto &type : file.types) {
+        auto c = std::dynamic_pointer_cast<CapacityDecl>(type);
+        if (c) {
+            auto &methods = userCapacities_[c->name];
+            for (const auto &member : c->members) {
+                auto a = std::dynamic_pointer_cast<SarlAction>(member);
+                if (a) {
+                    methods.push_back(a->name);
+                }
+            }
+        }
+    }
 
     std::string mainAgent;
     bool mainHasInit = false;
@@ -505,6 +525,19 @@ void PythonEmitter::emit(const FileToBeCompiled &file) {
                 mainAgent = agent->name;
                 mainHasInit = hasInitialize(*agent);
             }
+            continue;
+        }
+        
+        auto capacity = std::dynamic_pointer_cast<CapacityDecl>(type);
+        if (capacity) {
+            blankLine();
+            emitCapacity(*capacity);
+            continue;
+        }
+        auto skill = std::dynamic_pointer_cast<SkillDecl>(type);
+        if (skill) {
+            blankLine();
+            emitSkill(*skill);
             continue;
         }
         throw std::runtime_error(std::string("unsupported top-level type: ") + typeid(*type).name());
@@ -534,12 +567,89 @@ std::string PythonEmitter::selfName(const std::string &name){
     if (std::find(actionNames_.begin(), actionNames_.end(), name) != actionNames_.end()) {
         return "self." + mangle(name);
     }
+    for (const auto &capName : usedCapacities_) {
+        auto it = userCapacities_.find(capName);
+        if (it != userCapacities_.end() &&
+            std::find(it->second.begin(), it->second.end(), name) != it->second.end()) {
+            return "self." + mangle(name);
+        }
+    }
+    if (name == "setSkill") {
+        return "self.setSkill";
+    }
     if(!provider){
         return mangle(name);
     }
     return "self." + mangle(name);
 }
 
+void PythonEmitter::emitCapacity(const CapacityDecl &cap) {
+    std::string bases;
+    for (const auto &s : cap.superTypes) {
+        if (!bases.empty()) {
+            bases += ", ";
+        }
+        bases += lastName(s);
+    }
+    if (bases.empty()) {
+        bases = "Capacity";
+    }
+    line("class " + cap.name + "(" + bases + "):");
+    indent_++;
+    bool wrote = false;
+    for (const auto &member : cap.members) {
+        auto action = std::dynamic_pointer_cast<SarlAction>(member);
+        if (!action) {
+            continue;
+        }
+        std::string params = "self";
+        std::string callArgs;
+        for (const auto &p : action->params) {
+            params += ", " + mangle(p.name);
+            if (p.defaultValue) {
+                params += "=" + expr(*p.defaultValue);
+            }
+            if (!callArgs.empty()) {
+                callArgs += ", ";
+            }
+            callArgs += mangle(p.name);
+        }
+        blankLine();
+        line("def " + mangle(action->name) + "(" + params + "):");
+        indent_++;
+        line("return self._skill(" + cap.name + ")." + mangle(action->name) + "(" + callArgs + ")");
+        indent_--;
+        wrote = true;
+    }
+    if (!wrote) {
+        line("pass");
+    }
+    indent_--;
+}
+
+void PythonEmitter::emitSkill(const SkillDecl &skill) {
+    collectNames(skill.members);
+    std::vector<std::string> bases;
+    bases.push_back(skill.superClass ? lastName(*skill.superClass) : "Skill");
+    for (const auto &i : skill.interfaces) {
+        addUnique(bases, lastName(i));
+    }
+    for (const auto &c : usedCapacities_) {
+        addUnique(bases, c);
+    }
+    std::string header = "class " + skill.name + "(";
+    for (size_t i = 0; i < bases.size(); i++) {
+        if (i > 0) {
+            header += ", ";
+        }
+        header += bases[i];
+    }
+    header += "):";
+    line(header);
+    indent_++;
+    emitMembers(skill.members);
+    indent_--;
+}
 
 void PythonEmitter::emitEvent(const EventDecl& ev) {
     std::string base = "Event";
@@ -569,6 +679,8 @@ void PythonEmitter::emitEvent(const EventDecl& ev) {
     indent_--;
 }
 
+
+
 void PythonEmitter::emitImports(const FileToBeCompiled &file) {
     std::vector<std::string> names = {"Agent"};
     std::vector<std::string> declared;
@@ -582,6 +694,23 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
     }
     if (!declared.empty()) {
         addUnique(names, "Event");
+    }
+
+    std::vector<std::string> declaredCaps;
+    for (const auto &type : file.types) {
+        auto cap = std::dynamic_pointer_cast<CapacityDecl>(type);
+        if (cap) {
+            addUnique(declaredCaps, cap->name);
+        }
+    }
+    if (!declaredCaps.empty()) {
+        addUnique(names, "Capacity");
+    }
+
+    for (const auto &type : file.types) {
+        if (std::dynamic_pointer_cast<SkillDecl>(type)) {
+            addUnique(names, "Skill");
+        }
     }
 
     // 1. pass: event types
@@ -607,7 +736,25 @@ void PythonEmitter::emitImports(const FileToBeCompiled &file) {
             auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
             if (uses) {
                 for (const auto &cap : uses->capacities) {
-                    addUnique(names, lastName(cap));
+                    std::string capName = lastName(cap);
+                    if (std::find(declaredCaps.begin(), declaredCaps.end(), capName) == declaredCaps.end()) {
+                        addUnique(names, capName);
+                    }
+                }
+            }
+        }
+    }
+    for (const auto &type : file.types) {
+        auto skill = std::dynamic_pointer_cast<SkillDecl>(type);
+        if (!skill) continue;
+        for (const auto &member : skill->members) {
+            auto uses = std::dynamic_pointer_cast<CapacityUses>(member);
+            if (uses) {
+                for (const auto &cap : uses->capacities) {
+                    std::string capName = lastName(cap);
+                    if (std::find(declaredCaps.begin(), declaredCaps.end(), capName) == declaredCaps.end()) {
+                        addUnique(names, capName);
+                    }
                 }
             }
         }

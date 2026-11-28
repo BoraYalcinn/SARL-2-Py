@@ -44,6 +44,7 @@ class PythonEmitter{
         const CapacityRegistry &registry_;
         int indent_ = 0;
         std::vector<std::string> usedCapacities_;
+        std::map<std::string, std::vector<std::string>> userCapacities_;
         std::vector<std::string> fieldNames_;
         std::vector<std::string> *capture_ = nullptr;
         std::vector<std::string> pending_;
@@ -62,10 +63,13 @@ class PythonEmitter{
         std::string selfName(const std::string &name);
         void emitImports(const FileToBeCompiled &file);
         void emitEvent(const EventDecl& ev);
+        void emitCapacity(const CapacityDecl &cap);
         void flushPending();
         std::string operand(const Expression &child, int parentPrec, bool isRight);
         void emitAction(const SarlAction &action);
         void emitFieldInit(const std::vector<std::shared_ptr<SarlField>> &fields,const std::shared_ptr<SarlConstructor> &ctor);
         std::string joinArgs(const std::vector<std::shared_ptr<Expression>> &args);
-
+        void collectNames(const std::vector<std::shared_ptr<Member>> &members);
+        void emitMembers(const std::vector<std::shared_ptr<Member>> &members);
+        void emitSkill(const SkillDecl &skill);
 };

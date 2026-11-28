@@ -9,6 +9,11 @@ class Initialize(Event):
 class Destroy(Event):
     pass
 
+class Capacity:
+    pass
+
+class Skill:
+    pass
 
 class Agent:
     def __init__(self):
@@ -20,6 +25,19 @@ class Agent:
         method = getattr(self,method_name,None) # does that agent has that method ?
         if method is not None:  # if yes call it
             method()
+    def setSkill(self, skill):
+        # Install `skill` for every capacity it implements.
+        if not hasattr(self, "_skills"):
+            self._skills = {}
+        for cls in type(skill).__mro__:
+            if issubclass(cls, Capacity) and cls is not Capacity and not issubclass(cls, Skill):
+                self._skills[cls] = skill
+
+    def _skill(self, cap):
+        skills = getattr(self, "_skills", {})
+        if cap not in skills:
+            raise RuntimeError("no skill installed for " + cap.__name__)
+        return skills[cap]
 
 
 class Logging:
