@@ -12,6 +12,7 @@ public:
     std::any visitPrimaryExpr(SARLParser::PrimaryExprContext *context) override;
     std::any visitAnd(SARLParser::AndContext *context) override;
     std::any visitFieldAccess(SARLParser::FieldAccessContext *context) override;
+    // std::any visitUnary(SARLParser::UnaryContext *context) override; // TODO Currently under progress !
     std::any visitAddSub(SARLParser::AddSubContext *context) override;
     std::any visitEquality(SARLParser::EqualityContext *context) override;
     std::any visitMulDiv(SARLParser::MulDivContext *context) override;

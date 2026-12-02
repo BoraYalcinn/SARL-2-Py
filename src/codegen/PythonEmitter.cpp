@@ -6,7 +6,8 @@
 #include <string>
 #include <stdexcept>
 #include <typeinfo>
-/*
+
+/***
 How the emitter works
 
     emit()                  loops over the top-level types and finds the agents.

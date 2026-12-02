@@ -25,7 +25,7 @@ static std::string joinAll(const std::vector<QualifiedName> &list) {
 
 static std::string str(const std::shared_ptr<Expression> &e);
 
-// closure printed inline: [stmt; stmt]
+
 static std::string closureToString(const Block &block) {
     std::string s = " [";
     for (size_t i = 0; i < block.statements.size(); ++i) {
@@ -36,7 +36,6 @@ static std::string closureToString(const Block &block) {
     return s + "]";
 }
 
-// Expressions are printed on ONE line, fully parenthesised: a + b * c -> (a + (b * c))
 static std::string str(const std::shared_ptr<Expression> &e) {
     if (!e) return "<null>";
     Expression *p = e.get();

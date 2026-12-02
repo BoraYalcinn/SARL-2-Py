@@ -39,9 +39,9 @@ own definitions of what ANTLR produced.
 #include <string>
 #include <vector>
 
-// ==================================================
-// === Expression Context Struct and its Children ===
-// ==================================================
+//* ==================================================
+//* === Expression Context Struct and its Children ===
+//* ==================================================
 struct Expression{
     virtual ~Expression() = default;
 };
@@ -67,6 +67,12 @@ struct FieldAccess : Expression{
     std::string fieldName;
 };
 
+// TODO: Currently work in progress
+struct Unary : Expression{
+    std::string op;
+    std::shared_ptr<Expression> right;
+};
+
 struct AddSub : Expression{
     std::string op;
     std::shared_ptr<Expression> left;
@@ -90,6 +96,13 @@ struct Assign : Expression{
     std::shared_ptr<Expression> value;
 };
 
+// TODO: Again currently under progress same as the unary operators
+struct CompoundAssign : Expression{
+    std::shared_ptr<Expression> target;
+    std::shared_ptr<Expression> value;
+    std::string op;
+};
+
 struct MethodCall : Expression{
     std::shared_ptr<Expression> object;
     std::string methodName;
@@ -97,9 +110,9 @@ struct MethodCall : Expression{
 };
 
 
-// ==================================================
-// ===== Parse Rule Context and its Children ========
-// ==================================================
+//* ==================================================
+//* ===== Parse Rule Context and its Children ========
+//* ==================================================
 struct Identifier : Expression{
     std::string name;
 };
@@ -119,7 +132,7 @@ struct BoolLiteral : Expression{
 struct Range : Expression{
     std::shared_ptr<Expression> left;
     std::shared_ptr<Expression> right;
-    bool exclusive;   // true for a..<b, false for a..b
+    bool exclusive;   //* true for a..<b, false for a..b
 };
 
 struct QualifiedName{
@@ -236,7 +249,7 @@ struct BehaviorDecl : TopLevelType{
 };
 
 struct SarlField : Member{
-    bool isMutable; // var (true), val (false)
+    bool isMutable; //* var (true), val (false)
     std::string name;
     std::optional<QualifiedName> type;
     std::shared_ptr<Expression> init;
@@ -270,4 +283,4 @@ struct RequiredCapacities : Member{
 
 
 
-// ==================================================
+//* ==================================================

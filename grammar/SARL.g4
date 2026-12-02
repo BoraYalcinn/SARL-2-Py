@@ -77,20 +77,22 @@ BLOCK_COMMENT: '/*' .*? '*/' -> skip;
 //------------------------------------
 // The order (presence) is really important here
 expression
-    : IDENTIFIER '(' (expression (',' expression)*)? ')' closure?        # functionCall
-    | primary                                                            # primaryExpr
-    | expression '.' IDENTIFIER '(' (expression (',' expression)*)? ')'  # methodCall
-    | expression '.' IDENTIFIER                                          # fieldAccess
-    | op=('!'|'-') expression                                            # unary
-    | expression op=('%'|'*'|'/') expression                             # mulDiv
-    | expression op=('+'|'-') expression                                 # addSub
-    | expression op=('..'|'..<') expression                              # range
-    | expression op=('<'|'>'|'<='|'>=') expression                       # comparison
-    | expression op=('=='|'!=') expression                               # equality
-    | expression '&&' expression                                         # and
-    | expression '||' expression                                         # or
-    | <assoc=right> target=expression '=' value=expression               # assign
-    | 'new' qualifiedName '(' (expression (',' expression)*)? ')'        # newExpr
+    : IDENTIFIER '(' (expression (',' expression)*)? ')' closure?                               # functionCall
+    | primary                                                                                   # primaryExpr
+    | expression '.' IDENTIFIER '(' (expression (',' expression)*)? ')'                         # methodCall
+    | expression '.' IDENTIFIER                                                                 # fieldAccess
+    | expression op=('++'|'--')                                                                 # postfix
+    | op=('!'|'-') expression                                                                   # unary 
+    | expression op=('%'|'*'|'/') expression                                                    # mulDiv
+    | expression op=('+'|'-') expression                                                        # addSub
+    | expression op=('..'|'..<') expression                                                     # range
+    | expression op=('<'|'>'|'<='|'>=') expression                                              # comparison
+    | expression op=('=='|'!=') expression                                                      # equality
+    | expression '&&' expression                                                                # and
+    | expression '||' expression                                                                # or
+    | <assoc=right> target=expression '=' value=expression                                      # assign
+    | <assoc=right> target=expression op=('+='|'-='|'*='|'/='|'%=') value=expression            # compoundAssign
+    | 'new' qualifiedName '(' (expression (',' expression)*)? ')'                               # newExpr
     ;
 
 primary
