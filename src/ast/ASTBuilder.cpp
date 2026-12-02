@@ -57,7 +57,28 @@ std::any ASTBuilder::visitFieldAccess(SARLParser::FieldAccessContext *context) {
     return std::shared_ptr<Expression>(node);
 }
 
-// TODO Currently under progress Unary Operator ? , - 
+// TODO: Currently under progress Postfix operator ++,--
+std::any ASTBuilder::visitPostfix(SARLParser::PostfixContext *context){
+    auto node = std::make_shared<Postfix>();
+    node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
+    node->op = context->op->getText();
+    return std::shared_ptr<Expression>(node);
+}
+
+std::any ASTBuilder::visitPrefix(SARLParser::PrefixContext *context){
+    auto node = std::make_shared<Prefix>();
+    node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
+    node->op = context->op->getText();
+    return std::shared_ptr<Expression>(node);
+}
+
+// TODO: Currently under progress Unary Operator ? , - 
+std::any ASTBuilder::visitUnary(SARLParser::UnaryContext *context){
+    auto node = std::make_shared<Unary>();
+    node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
+    node->op = context->op->getText();
+    return std::shared_ptr<Expression>(node);
+}
 
 std::any ASTBuilder::visitAddSub(SARLParser::AddSubContext *context) {
     auto node = std::make_shared<AddSub>();
@@ -89,6 +110,16 @@ std::any ASTBuilder::visitAssign(SARLParser::AssignContext *context) {
     node->value = std::any_cast<std::shared_ptr<Expression>>(visit(context->value));
     return std::shared_ptr<Expression>(node);
 }
+
+//TODO: COMPOUN ASSIGN GOES HERE !
+std::any ASTBuilder::visitCompoundAssign(SARLParser::CompoundAssignContext *context){
+    auto node = std::make_shared<CompoundAssign>();
+    node->target = std::any_cast<std::shared_ptr<Expression>>(visit(context->target));
+    node->value = std::any_cast<std::shared_ptr<Expression>>(visit(context->value));
+    node->op = context->op->getText();
+    return std::shared_ptr<Expression>(node);
+}
+
 
 std::any ASTBuilder::visitMethodCall(SARLParser::MethodCallContext *context) {
     auto node = std::make_shared<MethodCall>();

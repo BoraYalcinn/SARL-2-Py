@@ -81,7 +81,8 @@ expression
     | primary                                                                                   # primaryExpr
     | expression '.' IDENTIFIER '(' (expression (',' expression)*)? ')'                         # methodCall
     | expression '.' IDENTIFIER                                                                 # fieldAccess
-    | expression op=('++'|'--')                                                                 # postfix
+    | expression op=('++'|'--')                                                                 # prefix
+    | op=('++'|'--') expression                                                                 # postfix
     | op=('!'|'-') expression                                                                   # unary 
     | expression op=('%'|'*'|'/') expression                                                    # mulDiv
     | expression op=('+'|'-') expression                                                        # addSub

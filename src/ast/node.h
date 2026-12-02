@@ -67,6 +67,17 @@ struct FieldAccess : Expression{
     std::string fieldName;
 };
 
+// TODO: Current work in progress POST AND PREFIX TOGETHER
+struct  Postfix : Expression{
+    std::string op;
+    std::shared_ptr<Expression> right; 
+};
+
+struct Prefix : Expression{
+    std::string op;
+    std::shared_ptr<Expression> left;
+};
+
 // TODO: Currently work in progress
 struct Unary : Expression{
     std::string op;

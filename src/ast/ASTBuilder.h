@@ -12,11 +12,14 @@ public:
     std::any visitPrimaryExpr(SARLParser::PrimaryExprContext *context) override;
     std::any visitAnd(SARLParser::AndContext *context) override;
     std::any visitFieldAccess(SARLParser::FieldAccessContext *context) override;
-    // std::any visitUnary(SARLParser::UnaryContext *context) override; // TODO Currently under progress !
+    std::any visitPostfix(SARLParser::PostfixContext *context) override;// postix visitor header // TODO CUrrently under progress !
+    std::any visitPrefix(SARLParser::PrefixContext *context) override; // prefix visitor header // TODO Currently under progress !
+    std::any visitUnary(SARLParser::UnaryContext *context) override; // TODO Currently under progress !
     std::any visitAddSub(SARLParser::AddSubContext *context) override;
     std::any visitEquality(SARLParser::EqualityContext *context) override;
     std::any visitMulDiv(SARLParser::MulDivContext *context) override;
     std::any visitAssign(SARLParser::AssignContext *context) override;
+    std::any visitCompoundAssign(SARLParser::CompoundAssignContext *context) override;
     std::any visitMethodCall(SARLParser::MethodCallContext *context) override;
     std::any visitFunctionCall(SARLParser::FunctionCallContext *ctx) override;
     std::any visitClosure(SARLParser::ClosureContext *ctx) override;
