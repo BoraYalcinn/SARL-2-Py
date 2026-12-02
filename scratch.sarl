@@ -1,8 +1,9 @@
 agent A {
-    var a = true
-    var b = false
+    var n = 10
     on Initialize {
-        a = !(a && b)
-        b = !a == b
+        n += 2
+        n -= 1
+        n *= 3
+        n %= 5
     }
 }
