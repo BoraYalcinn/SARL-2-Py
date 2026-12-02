@@ -6,7 +6,8 @@
 #include <string>
 #include <stdexcept>
 #include <typeinfo>
-/*
+
+/***
 How the emitter works
 
     emit()                  loops over the top-level types and finds the agents.
@@ -91,6 +92,7 @@ static int precedence(const Expression &e) {
     if(dynamic_cast<const Comparison *>(&e)) return 4;
     if(dynamic_cast<const AddSub *>(&e)) return 5;
     if(dynamic_cast<const MulDiv *>(&e)) return 6;
+    if(auto u = dynamic_cast<const Unary *>(&e)) return u->op == "!" ? 2 : 7;
     return 100;   // atoms, calls, field accesses never need parentheses
 }
 
@@ -313,6 +315,9 @@ std::string PythonEmitter::expr(const Expression &e) {
     if (auto a = dynamic_cast<const Assign *>(&e)){
         return expr(*a->target) + " = " + expr(*a->value);
     }
+    if (auto a = dynamic_cast<const CompoundAssign *>(&e)){
+        return expr(*a->target) + a->op + expr(*a->value);
+    }
     if (auto c = dynamic_cast<const Comparison *>(&e)) {
         return operand(*c->left, 4, false) + " " + c->op + " " + operand(*c->right, 4, true);
     }
@@ -360,6 +365,18 @@ std::string PythonEmitter::expr(const Expression &e) {
             }
         }
         return py;
+    }
+    if (auto po = dynamic_cast<const Postfix *>(&e)){
+        return po->op + expr(*po->right);
+    }
+    if (auto pr = dynamic_cast<const Prefix *>(&e)){
+        return  expr(*pr->left) + pr->op;
+    }
+    if (auto u = dynamic_cast<const Unary *>(&e)) {
+        if (u->op == "!") {
+            return "not " + operand(*u->right, 3, false);
+        }
+        return "-" + operand(*u->right, 7, false);
     }
     if (auto mc = dynamic_cast<const MethodCall *>(&e)) {
         return expr(*mc->object) + "." + mc->methodName + "(" + joinArgs(mc->args) + ")";

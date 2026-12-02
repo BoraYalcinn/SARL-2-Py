@@ -25,7 +25,7 @@ static std::string joinAll(const std::vector<QualifiedName> &list) {
 
 static std::string str(const std::shared_ptr<Expression> &e);
 
-// closure printed inline: [stmt; stmt]
+
 static std::string closureToString(const Block &block) {
     std::string s = " [";
     for (size_t i = 0; i < block.statements.size(); ++i) {
@@ -36,17 +36,19 @@ static std::string closureToString(const Block &block) {
     return s + "]";
 }
 
-// Expressions are printed on ONE line, fully parenthesised: a + b * c -> (a + (b * c))
 static std::string str(const std::shared_ptr<Expression> &e) {
     if (!e) return "<null>";
     Expression *p = e.get();
 
-    if (auto *x = dynamic_cast<Identifier *>(p))    return x->name;
-    if (auto *x = dynamic_cast<IntLiteral *>(p))    return std::to_string(x->value);
+    if (auto *x = dynamic_cast<Identifier *>(p)) return x->name;
+    if (auto *x = dynamic_cast<IntLiteral *>(p)) return std::to_string(x->value);
     if (auto *x = dynamic_cast<StringLiteral *>(p)) return "\"" + x->value + "\"";
-    if (auto *x = dynamic_cast<BoolLiteral *>(p))   return x->value ? "true" : "false";
-    if (auto *x = dynamic_cast<FieldAccess *>(p))   return str(x->object) + "." + x->fieldName;
-    if (auto *x = dynamic_cast<Range *>(p))         return "(" + str(x->left) + (x->exclusive ? "..<" : "..") + str(x->right) + ")";
+    if (auto *x = dynamic_cast<BoolLiteral *>(p)) return x->value ? "true" : "false";
+    if (auto *x = dynamic_cast<FieldAccess *>(p)) return str(x->object) + "." + x->fieldName;
+    if (auto *x = dynamic_cast<Postfix *>(p)) return x->op + str(x->right);
+    if (auto *x = dynamic_cast<Prefix *>(p)) return str(x->left) + x->op;
+    if (auto *x = dynamic_cast<Unary *>(p)) return x->op+ str(x->right);
+    if (auto *x = dynamic_cast<Range *>(p)) return "(" + str(x->left) + (x->exclusive ? "..<" : "..") + str(x->right) + ")";
     if (auto *x = dynamic_cast<FunctionCall *>(p)) {
         std::string s = x->functionName + "(";
         for (size_t i = 0; i < x->args.size(); ++i) {
@@ -65,13 +67,14 @@ static std::string str(const std::shared_ptr<Expression> &e) {
         }
         return s + ")";
     }
-    if (auto *x = dynamic_cast<MulDiv *>(p))      return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
-    if (auto *x = dynamic_cast<AddSub *>(p))      return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
-    if (auto *x = dynamic_cast<Comparison *>(p))  return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
-    if (auto *x = dynamic_cast<Equality *>(p))    return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
-    if (auto *x = dynamic_cast<And *>(p))         return "(" + str(x->left) + " && " + str(x->right) + ")";
-    if (auto *x = dynamic_cast<Or *>(p))          return "(" + str(x->left) + " || " + str(x->right) + ")";
-    if (auto *x = dynamic_cast<Assign *>(p))      return "(" + str(x->target) + " = " + str(x->value) + ")";
+    if (auto *x = dynamic_cast<MulDiv *>(p)) return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
+    if (auto *x = dynamic_cast<AddSub *>(p)) return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
+    if (auto *x = dynamic_cast<Comparison *>(p)) return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
+    if (auto *x = dynamic_cast<Equality *>(p)) return "(" + str(x->left) + " " + x->op + " " + str(x->right) + ")";
+    if (auto *x = dynamic_cast<And *>(p)) return "(" + str(x->left) + " && " + str(x->right) + ")";
+    if (auto *x = dynamic_cast<Or *>(p)) return "(" + str(x->left) + " || " + str(x->right) + ")";
+    if (auto *x = dynamic_cast<Assign *>(p)) return "(" + str(x->target) + " = " + str(x->value) + ")";
+    if (auto *x = dynamic_cast<CompoundAssign *>(p)) return "(" + str(x->target) + x->op + str(x->value) + ")";
     return "<unknown expression>";
 }
 
