@@ -27,3 +27,4 @@ third_party/antlr4-runtime/
 compile_commands.json
 __pycache__/
 *.pyc
+compile_commands.json
