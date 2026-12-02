@@ -1,0 +1,8 @@
+agent A {
+    var a = true
+    var b = false
+    on Initialize {
+        a = !(a && b)
+        b = !a == b
+    }
+}
