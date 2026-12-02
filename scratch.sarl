@@ -1,9 +1,0 @@
-agent A {
-    var n = 10
-    on Initialize {
-        n += 2
-        n -= 1
-        n *= 3
-        n %= 5
-    }
-}
