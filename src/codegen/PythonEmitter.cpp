@@ -316,7 +316,7 @@ std::string PythonEmitter::expr(const Expression &e) {
         return expr(*a->target) + " = " + expr(*a->value);
     }
     if (auto a = dynamic_cast<const CompoundAssign *>(&e)){
-        return expr(*a->target) + a->op + expr(*a->value);
+        return expr(*a->target) + " " + a->op + " " + expr(*a->value);
     }
     if (auto c = dynamic_cast<const Comparison *>(&e)) {
         return operand(*c->left, 4, false) + " " + c->op + " " + operand(*c->right, 4, true);
