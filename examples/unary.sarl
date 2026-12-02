@@ -1,0 +1,7 @@
+agent A {
+    var n = 7
+    on Initialize {
+        n = -n % 3
+        n = !true
+    }
+}

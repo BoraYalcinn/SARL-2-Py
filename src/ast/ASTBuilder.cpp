@@ -1,8 +1,8 @@
 /*
 
     The task of ASTBuilder.cpp is really important because what this file does is basically
-reading from the SARL code and then reading the code and thanks to our visit implementations
-it will fill out the structs we'll implemented before at node.h !
+reading from the SARL code and then thanks to our visit implementations it will fill out the
+ structs we've implemented before in node.h !
 
 
 
