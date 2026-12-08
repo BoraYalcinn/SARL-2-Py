@@ -83,7 +83,8 @@ expression
     | expression '.' IDENTIFIER                                                                 # fieldAccess
     | expression op=('++'|'--')                                                                 # prefix
     | op=('++'|'--') expression                                                                 # postfix
-    | op=('!'|'-') expression                                                                   # unary 
+    | op=('!'|'-') expression                                                                   # unary
+    | expression 'as' type=qualifiedName                                                        # typeConversion 
     | expression op=('%'|'*'|'/') expression                                                    # mulDiv
     | expression op=('+'|'-') expression                                                        # addSub
     | expression op=('..'|'..<') expression                                                     # range
