@@ -273,6 +273,14 @@ std::any ASTBuilder::visitForStatement(SARLParser::ForStatementContext *context)
     return std::shared_ptr<Statement>(node);
 }
 
+std::any ASTBuilder::visitBreakStatement(SARLParser::BreakStatementContext *context){
+    return std::shared_ptr<Statement>(std::make_shared<BreakStatement>());
+}
+
+std::any ASTBuilder::visitContinueStatement(SARLParser::ContinueStatementContext *context){
+    return std::shared_ptr<Statement>(std::make_shared<ContinueStatement>());
+}
+
 std::any ASTBuilder::visitRange(SARLParser::RangeContext *context) {
     auto node = std::make_shared<Range>();
     node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(0)));
@@ -295,7 +303,13 @@ std::any ASTBuilder::visitBlockStatement(SARLParser::BlockStatementContext *cont
         return visit(context->forStatement());
 
     if (context->returnStatement())
-     return visit(context->returnStatement());
+        return visit(context->returnStatement());
+
+    if (context->breakStatement())
+        return visit(context->breakStatement());
+
+    if (context->continueStatement())
+        return visit(context->continueStatement());
 
     // remaining alternative: expression ';'?  -> wrap it, an Expression is not a Statement
     auto node = std::make_shared<ExpressionStatement>();

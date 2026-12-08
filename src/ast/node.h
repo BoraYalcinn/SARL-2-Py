@@ -67,7 +67,6 @@ struct FieldAccess : Expression{
     std::string fieldName;
 };
 
-// TODO: Current work in progress POST AND PREFIX TOGETHER
 struct  Postfix : Expression{
     std::string op;
     std::shared_ptr<Expression> right; 
@@ -78,7 +77,6 @@ struct Prefix : Expression{
     std::shared_ptr<Expression> left;
 };
 
-// TODO: Currently work in progress
 struct Unary : Expression{
     std::string op;
     std::shared_ptr<Expression> right;
@@ -107,7 +105,6 @@ struct Assign : Expression{
     std::shared_ptr<Expression> value;
 };
 
-// TODO: Again currently under progress same as the unary operators
 struct CompoundAssign : Expression{
     std::shared_ptr<Expression> target;
     std::shared_ptr<Expression> value;
@@ -209,6 +206,10 @@ struct ForStatement :  Statement{
     std::shared_ptr<Expression> iterable;
     Block body;
 };
+
+struct BreakStatement : Statement{};
+
+struct ContinueStatement : Statement{};
 
 struct LocalVarDecl : Statement {
     bool isMutable;

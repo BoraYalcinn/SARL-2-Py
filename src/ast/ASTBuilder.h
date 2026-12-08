@@ -41,6 +41,8 @@ public:
     std::any visitWhileStatement(SARLParser::WhileStatementContext *context) override;
     std::any visitForStatement(SARLParser::ForStatementContext *context) override;
     std::any visitBlockStatement(SARLParser::BlockStatementContext *context) override;
+    std::any visitBreakStatement(SARLParser::BreakStatementContext *context) override;
+    std::any visitContinueStatement(SARLParser::ContinueStatementContext *context) override;
     std::any visitLocalVarDecl(SARLParser::LocalVarDeclContext *context) override;
     std::any visitReturnStatement(SARLParser::ReturnStatementContext *context) override;
     std::any visitRange(SARLParser::RangeContext *context) override;

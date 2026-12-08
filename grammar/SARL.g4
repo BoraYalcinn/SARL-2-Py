@@ -151,7 +151,17 @@ blockStatement
     | ifStatement
     | whileStatement
     | forStatement
+    | breakStatement
+    | continueStatement
     | returnStatement
+    ;
+
+breakStatement    
+    : 'break' ';'? 
+    ;
+
+continueStatement 
+    : 'continue' ';'? 
     ;
 
 localVarDecl
@@ -161,7 +171,7 @@ localVarDecl
 returnStatement
     : 'return' expression? ';'?
     ;
-
+    
 // sarl classes
 
 topLevelType
