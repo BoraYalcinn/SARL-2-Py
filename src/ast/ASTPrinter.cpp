@@ -48,6 +48,7 @@ static std::string str(const std::shared_ptr<Expression> &e) {
     if (auto *x = dynamic_cast<Postfix *>(p)) return x->op + str(x->right);
     if (auto *x = dynamic_cast<Prefix *>(p)) return str(x->left) + x->op;
     if (auto *x = dynamic_cast<Unary *>(p)) return x->op+ str(x->right);
+    if (auto *x = dynamic_cast<Cast *>(p)) return "(" + str(x->left) + " as " + x->type + ")";
     if (auto *x = dynamic_cast<Range *>(p)) return "(" + str(x->left) + (x->exclusive ? "..<" : "..") + str(x->right) + ")";
     if (auto *x = dynamic_cast<FunctionCall *>(p)) {
         std::string s = x->functionName + "(";

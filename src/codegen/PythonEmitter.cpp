@@ -378,6 +378,19 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return "-" + operand(*u->right, 7, false);
     }
+    if (auto c = dynamic_cast<const Cast *>(&e)) {
+        const std::string &t = c->type;
+        std::string inner = expr(*c->left);
+        if (t == "Integer" || t == "int" || t == "Long" || t == "long")
+            return "int(" + inner + ")";
+        if (t == "Double" || t == "double" || t == "Float" || t == "float") 
+            return "float(" + inner + ")";
+        if (t == "String") 
+            return "str(" + inner + ")";
+        if (t == "Boolean" || t == "boolean") 
+            return "bool(" + inner + ")";
+        return inner;
+    }
     if (auto mc = dynamic_cast<const MethodCall *>(&e)) {
         return expr(*mc->object) + "." + mc->methodName + "(" + joinArgs(mc->args) + ")";
     }

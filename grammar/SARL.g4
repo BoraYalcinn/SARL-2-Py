@@ -84,7 +84,7 @@ expression
     | expression op=('++'|'--')                                                                 # prefix
     | op=('++'|'--') expression                                                                 # postfix
     | op=('!'|'-') expression                                                                   # unary
-    | expression 'as' type=qualifiedName                                                        # typeConversion 
+    | expression 'as' type=qualifiedName                                                        # cast 
     | expression op=('%'|'*'|'/') expression                                                    # mulDiv
     | expression op=('+'|'-') expression                                                        # addSub
     | expression op=('..'|'..<') expression                                                     # range

@@ -15,6 +15,7 @@ public:
     std::any visitPostfix(SARLParser::PostfixContext *context) override;
     std::any visitPrefix(SARLParser::PrefixContext *context) override; 
     std::any visitUnary(SARLParser::UnaryContext *context) override; 
+    std::any visitCast(SARLParser::CastContext *context) override;
     std::any visitAddSub(SARLParser::AddSubContext *context) override;
     std::any visitEquality(SARLParser::EqualityContext *context) override;
     std::any visitMulDiv(SARLParser::MulDivContext *context) override;

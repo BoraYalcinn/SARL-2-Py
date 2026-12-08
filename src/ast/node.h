@@ -82,6 +82,11 @@ struct Unary : Expression{
     std::shared_ptr<Expression> right;
 };
 
+struct Cast : Expression{
+    std::shared_ptr<Expression> left;
+    std::string type;
+};
+
 struct AddSub : Expression{
     std::string op;
     std::shared_ptr<Expression> left;
