@@ -503,6 +503,16 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         indent_--;
         return;
     }
+
+    if (dynamic_cast<const BreakStatement *>(&stmt)) {
+        line("break");
+        return;
+    }
+    
+    if (dynamic_cast<const ContinueStatement *>(&stmt)) {
+        line("continue");
+        return;
+    }
     throw std::runtime_error(std::string("unsupported statement: ") + typeid(stmt).name());
 }
 
