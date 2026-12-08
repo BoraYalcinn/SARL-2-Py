@@ -106,6 +106,10 @@ static void printStatement(const std::shared_ptr<Statement> &s, std::ostream &ou
     } else if (auto *x = dynamic_cast<ForStatement *>(p)) {
         out << pad(indent) << "for " << x->var << " : " << str(x->iterable) << "\n";
         printBlock(x->body, out, indent + 1);
+    } else if (auto *x = dynamic_cast<BreakStatement *>(p)){
+        out << pad(indent) << "break;\n";
+    } else if (auto *x = dynamic_cast<ContinueStatement *>(p)){
+        out << pad(indent) << "continue;\n";
     } else {
         out << pad(indent) << "<unknown statement>\n";
     }

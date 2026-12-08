@@ -303,7 +303,13 @@ std::any ASTBuilder::visitBlockStatement(SARLParser::BlockStatementContext *cont
         return visit(context->forStatement());
 
     if (context->returnStatement())
-     return visit(context->returnStatement());
+        return visit(context->returnStatement());
+
+    if (context->breakStatement())
+        return visit(context->breakStatement());
+
+    if (context->continueStatement())
+        return visit(context->continueStatement());
 
     // remaining alternative: expression ';'?  -> wrap it, an Expression is not a Statement
     auto node = std::make_shared<ExpressionStatement>();
