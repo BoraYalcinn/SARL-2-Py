@@ -273,6 +273,14 @@ std::any ASTBuilder::visitForStatement(SARLParser::ForStatementContext *context)
     return std::shared_ptr<Statement>(node);
 }
 
+std::any ASTBuilder::visitBreakStatement(SARLParser::BreakStatementContext *context){
+    return std::shared_ptr<Statement>(std::make_shared<BreakStatement>());
+}
+
+std::any ASTBuilder::visitContinueStatement(SARLParser::ContinueStatementContext *context){
+    return std::shared_ptr<Statement>(std::make_shared<ContinueStatement>());
+}
+
 std::any ASTBuilder::visitRange(SARLParser::RangeContext *context) {
     auto node = std::make_shared<Range>();
     node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression(0)));
