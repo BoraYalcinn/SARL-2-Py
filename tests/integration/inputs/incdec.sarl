@@ -1,0 +1,9 @@
+agent A {
+    var n = 0
+    on Initialize {
+        n++;
+        ++n;
+        n--;
+        --n;
+    }
+}

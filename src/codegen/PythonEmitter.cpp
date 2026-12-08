@@ -445,8 +445,19 @@ void PythonEmitter::flushPending() {
 }
 
 void PythonEmitter::emitStatement(const Statement &stmt) {
+
     if (auto es = dynamic_cast<const ExpressionStatement *>(&stmt)) {
         // ExpressionStatement:
+        const Expression &x = *es->expr;
+        if (auto po = dynamic_cast<const Postfix *>(&x)) {
+            line(expr(*po->right) + (po->op == "++" ? " += 1" : " -= 1"));
+            return;
+        }
+        if (auto pr = dynamic_cast<const Prefix *>(&x)) {
+            line(expr(*pr->left) + (pr->op == "++" ? " += 1" : " -= 1"));
+            return;
+        }
+
         std::string s = expr(*es->expr);
         flushPending();
         line(s);
@@ -508,7 +519,7 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         line("break");
         return;
     }
-    
+
     if (dynamic_cast<const ContinueStatement *>(&stmt)) {
         line("continue");
         return;
