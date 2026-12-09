@@ -61,6 +61,7 @@ IMPORT: 'import';
 EXTENDS: 'extends';
 
 BOOL: 'true' | 'false';
+DOUBLE: [0-9]+ '.' [0-9]+;
 INT: [0-9]+;
 STRING: '"' (~["\\] | '\\' .)* '"';
 IDENTIFIER: [a-zA-Z_][a-zA-Z0-9_]*;
@@ -100,6 +101,7 @@ expression
 primary
     : IDENTIFIER
     | INT
+    | DOUBLE
     | STRING
     | 'true' | 'false'
     | '(' expression ')'
