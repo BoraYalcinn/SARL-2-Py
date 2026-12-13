@@ -1,0 +1,7 @@
+agent A {
+    var a : int
+    var b : double
+    var c : boolean
+    var s : String
+    var o : Foo
+}

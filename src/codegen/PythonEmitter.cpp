@@ -99,6 +99,15 @@ static std::string arithType(const std::string &l, const std::string &r, bool al
     return "";
 }
 
+static std::string defaultValue(const std::optional<QualifiedName> &declared) {
+    if (!declared) return "None";
+    std::string t = normalizeType(lastName(*declared));
+    if (t == "int") return "0";
+    if (t == "double") return "0.0";
+    if (t == "boolean") return "False";
+    return "None";
+}
+
 static int precedence(const Expression &e) {
     if(dynamic_cast<const Or *>(&e)) return 1;
     if(dynamic_cast<const And *>(&e)) return 2;
@@ -305,7 +314,7 @@ void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> 
         if (f->init) {
             line("self." + mangle(f->name) + " = " + initValue(f->type, *f->init));
         } else {
-            line("self." + mangle(f->name) + " = None");
+            line("self." + mangle(f->name) + " = " + defaultValue(f->type));
         }
     }
     if (ctor) {
