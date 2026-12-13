@@ -508,7 +508,11 @@ std::string PythonEmitter::expr(const Expression &e) {
         std::string l = operand(*r->left, 5, false);
         std::string h = operand(*r->right, 5, false);
         if (!r->exclusive) {
-            h += " + 1";
+            if (auto lit = dynamic_cast<const IntLiteral *>(r->right.get())) {
+                h = std::to_string(lit->value + 1);
+            } else {
+                h += " + 1";
+            }
         }
         return "range(" + l + ", " + h + ")";
     }

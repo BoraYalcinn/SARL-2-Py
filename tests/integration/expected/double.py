@@ -8,7 +8,7 @@ class A(Agent):
 
     def on_Initialize(self):
         y = self.x * 2.5
-        for i in range(0, 2 + 1):
+        for i in range(0, 3):
             y = y + 1.5
 
 if __name__ == "__main__":
