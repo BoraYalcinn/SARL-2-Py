@@ -85,6 +85,20 @@ static std::string guessType(const std::optional<QualifiedName> &declared,const 
     return "";
 }
 
+static std::string normalizeType(const std::string &t) {
+    if (t == "Integer" || t == "int" || t == "Long" || t == "long") return "int";
+    if (t == "Double" || t == "double" || t == "Float" || t == "float") return "double";
+    if (t == "Boolean" || t == "boolean") return "boolean";
+    return t;
+}
+
+static std::string arithType(const std::string &l, const std::string &r, bool allowString) {
+    if (allowString && (l == "String" || r == "String")) return "String";
+    if (l == "int" && r == "int") return "int";
+    if ((l == "double" || l == "int") && (r == "double" || r == "int")) return "double";
+    return "";
+}
+
 static int precedence(const Expression &e) {
     if(dynamic_cast<const Or *>(&e)) return 1;
     if(dynamic_cast<const And *>(&e)) return 2;
@@ -96,6 +110,29 @@ static int precedence(const Expression &e) {
     return 100;   // atoms, calls, field accesses never need parentheses
 }
 
+std::string PythonEmitter::typeOf(const Expression &e) {
+    if (dynamic_cast<const IntLiteral *>(&e)) return "int";
+    if (dynamic_cast<const DoubleLiteral *>(&e)) return "double";
+    if (dynamic_cast<const BoolLiteral *>(&e)) return "boolean";
+    if (dynamic_cast<const StringLiteral *>(&e)) return "String";
+    if (auto id = dynamic_cast<const Identifier *>(&e)) {
+        auto it = varTypes_.find(id->name);
+        return it != varTypes_.end() ? it->second : "";
+    }
+    if (auto u = dynamic_cast<const Unary *>(&e)) {
+        return u->op == "!" ? "boolean" : typeOf(*u->right);
+    }
+    if (auto c = dynamic_cast<const Cast *>(&e)) return normalizeType(c->type);
+    if (dynamic_cast<const Comparison *>(&e) || dynamic_cast<const Equality *>(&e) ||
+        dynamic_cast<const And *>(&e) || dynamic_cast<const Or *>(&e)) return "boolean";
+    if (auto a = dynamic_cast<const AddSub *>(&e)) {
+        return arithType(typeOf(*a->left), typeOf(*a->right), a->op == "+");
+    }
+    if (auto m = dynamic_cast<const MulDiv *>(&e)) {
+        return arithType(typeOf(*m->left), typeOf(*m->right), false);
+    }
+    return "";
+}
 
 std::string PythonEmitter::operand(const Expression &child, int parentPrec, bool isRight) {
     std::string s = expr(child);
@@ -151,8 +188,11 @@ void PythonEmitter::emitMembers(const std::vector<std::shared_ptr<Member>> &memb
             fields.push_back(f);
             fieldNames_.push_back(f->name);
             std::string t = guessType(f->type, f->init);
+            if (t.empty() && f->init) {
+                t = typeOf(*f->init);
+            }
             if (!t.empty()) {
-                varTypes_[f->name] = t;
+                varTypes_[f->name] = normalizeType(t);
             }
         }
     }
@@ -271,6 +311,7 @@ void PythonEmitter::emitAction(const SarlAction &action) {
     std::string params = "self";
     for (const auto &p : action.params) {
         params += ", " + mangle(p.name);
+        varTypes_[p.name] = normalizeType(lastName(p.type));
         if(p.defaultValue){
             params += "=" + expr(*p.defaultValue);
         }
@@ -484,10 +525,13 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
         std::string s = expr(*d->init);
         flushPending();
         line(mangle(d->name) + " = " + s);
-        std::string t = guessType(d->type,d->init);
-            if (!t.empty()) {
-                varTypes_[d->name] = t;
-            }
+        std::string t = guessType(d->type, d->init);
+        if (t.empty()) {
+            t = typeOf(*d->init);
+        }
+        if (!t.empty()) {
+            varTypes_[d->name] = normalizeType(t);
+        }
         return;
     }
     if (auto w = dynamic_cast<const WhileStatement *>(&stmt)) {
