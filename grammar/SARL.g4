@@ -61,6 +61,7 @@ IMPORT: 'import';
 EXTENDS: 'extends';
 
 BOOL: 'true' | 'false';
+DOUBLE: [0-9]+ '.' [0-9]+;
 INT: [0-9]+;
 STRING: '"' (~["\\] | '\\' .)* '"';
 IDENTIFIER: [a-zA-Z_][a-zA-Z0-9_]*;
@@ -83,7 +84,8 @@ expression
     | expression '.' IDENTIFIER                                                                 # fieldAccess
     | expression op=('++'|'--')                                                                 # prefix
     | op=('++'|'--') expression                                                                 # postfix
-    | op=('!'|'-') expression                                                                   # unary 
+    | op=('!'|'-') expression                                                                   # unary
+    | expression 'as' type=qualifiedName                                                        # cast 
     | expression op=('%'|'*'|'/') expression                                                    # mulDiv
     | expression op=('+'|'-') expression                                                        # addSub
     | expression op=('..'|'..<') expression                                                     # range
@@ -99,6 +101,7 @@ expression
 primary
     : IDENTIFIER
     | INT
+    | DOUBLE
     | STRING
     | 'true' | 'false'
     | '(' expression ')'

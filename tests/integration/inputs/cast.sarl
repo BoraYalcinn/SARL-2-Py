@@ -1,0 +1,9 @@
+agent A {
+    var n = 7
+    on Initialize {
+        var d = n as Double
+        var t = n as String
+        var b = n as Boolean
+        var k = d as Integer
+    }
+}

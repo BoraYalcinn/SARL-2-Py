@@ -1,0 +1,6 @@
+agent B {
+    on Initialize {
+        var x = 3.5
+        var i : int = x
+    }
+}

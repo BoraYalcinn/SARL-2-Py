@@ -78,6 +78,13 @@ std::any ASTBuilder::visitUnary(SARLParser::UnaryContext *context){
     return std::shared_ptr<Expression>(node);
 }
 
+std::any ASTBuilder::visitCast(SARLParser::CastContext *context){
+    auto node = std::make_shared<Cast>();
+    node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
+    node->type = context->type->getText();
+    return std::shared_ptr<Expression>(node);
+}
+
 std::any ASTBuilder::visitAddSub(SARLParser::AddSubContext *context) {
     auto node = std::make_shared<AddSub>();
     node->op = context->op->getText();
@@ -139,6 +146,12 @@ std::any ASTBuilder::visitPrimary(SARLParser::PrimaryContext *context) {
     if (context->INT()) {
         auto node = std::make_shared<IntLiteral>();
         node->value = std::stoi(context->INT()->getText());
+        return std::shared_ptr<Expression>(node);
+    }
+
+    if (context->DOUBLE()) {
+        auto node = std::make_shared<DoubleLiteral>();
+        node->text = context->DOUBLE()->getText();
         return std::shared_ptr<Expression>(node);
     }
 

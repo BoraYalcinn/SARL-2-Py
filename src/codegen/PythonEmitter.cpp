@@ -85,6 +85,29 @@ static std::string guessType(const std::optional<QualifiedName> &declared,const 
     return "";
 }
 
+static std::string normalizeType(const std::string &t) {
+    if (t == "Integer" || t == "int" || t == "Long" || t == "long") return "int";
+    if (t == "Double" || t == "double" || t == "Float" || t == "float") return "double";
+    if (t == "Boolean" || t == "boolean") return "boolean";
+    return t;
+}
+
+static std::string arithType(const std::string &l, const std::string &r, bool allowString) {
+    if (allowString && (l == "String" || r == "String")) return "String";
+    if (l == "int" && r == "int") return "int";
+    if ((l == "double" || l == "int") && (r == "double" || r == "int")) return "double";
+    return "";
+}
+
+static std::string defaultValue(const std::optional<QualifiedName> &declared) {
+    if (!declared) return "None";
+    std::string t = normalizeType(lastName(*declared));
+    if (t == "int") return "0";
+    if (t == "double") return "0.0";
+    if (t == "boolean") return "False";
+    return "None";
+}
+
 static int precedence(const Expression &e) {
     if(dynamic_cast<const Or *>(&e)) return 1;
     if(dynamic_cast<const And *>(&e)) return 2;
@@ -96,6 +119,50 @@ static int precedence(const Expression &e) {
     return 100;   // atoms, calls, field accesses never need parentheses
 }
 
+std::string PythonEmitter::typeOf(const Expression &e) {
+    if (dynamic_cast<const IntLiteral *>(&e)) return "int";
+    if (dynamic_cast<const DoubleLiteral *>(&e)) return "double";
+    if (dynamic_cast<const BoolLiteral *>(&e)) return "boolean";
+    if (dynamic_cast<const StringLiteral *>(&e)) return "String";
+    if (auto id = dynamic_cast<const Identifier *>(&e)) {
+        auto it = varTypes_.find(id->name);
+        return it != varTypes_.end() ? it->second : "";
+    }
+    if (auto u = dynamic_cast<const Unary *>(&e)) {
+        return u->op == "!" ? "boolean" : typeOf(*u->right);
+    }
+    if (auto c = dynamic_cast<const Cast *>(&e)) return normalizeType(c->type);
+    if (dynamic_cast<const Comparison *>(&e) || dynamic_cast<const Equality *>(&e) ||
+        dynamic_cast<const And *>(&e) || dynamic_cast<const Or *>(&e)) return "boolean";
+    if (auto a = dynamic_cast<const AddSub *>(&e)) {
+        return arithType(typeOf(*a->left), typeOf(*a->right), a->op == "+");
+    }
+    if (auto m = dynamic_cast<const MulDiv *>(&e)) {
+        return arithType(typeOf(*m->left), typeOf(*m->right), false);
+    }
+    return "";
+}
+
+// widening int -> double is done for the user, narrowing double -> int is an error
+// (SARL requires an explicit 'as int').
+std::string PythonEmitter::initValue(const std::optional<QualifiedName> &declared, const Expression &init) {
+    std::string s = expr(init);
+    if (!declared) {
+        return s;
+    }
+    std::string want = normalizeType(lastName(*declared));
+    std::string have = typeOf(init);
+    if (want == "double" && have == "int") {
+        if (dynamic_cast<const IntLiteral *>(&init)) {
+            return s + ".0";
+        }
+        return "float(" + s + ")";
+    }
+    if (want == "int" && have == "double") {
+        throw std::runtime_error("narrowing conversion from double to int needs an explicit cast (use 'as int')");
+    }
+    return s;
+}
 
 std::string PythonEmitter::operand(const Expression &child, int parentPrec, bool isRight) {
     std::string s = expr(child);
@@ -151,8 +218,11 @@ void PythonEmitter::emitMembers(const std::vector<std::shared_ptr<Member>> &memb
             fields.push_back(f);
             fieldNames_.push_back(f->name);
             std::string t = guessType(f->type, f->init);
+            if (t.empty() && f->init) {
+                t = typeOf(*f->init);
+            }
             if (!t.empty()) {
-                varTypes_[f->name] = t;
+                varTypes_[f->name] = normalizeType(t);
             }
         }
     }
@@ -242,9 +312,9 @@ void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> 
     line("super().__init__()");
     for (const auto &f : fields) {
         if (f->init) {
-            line("self." + mangle(f->name) + " = " + expr(*f->init));
+            line("self." + mangle(f->name) + " = " + initValue(f->type, *f->init));
         } else {
-            line("self." + mangle(f->name) + " = None");
+            line("self." + mangle(f->name) + " = " + defaultValue(f->type));
         }
     }
     if (ctor) {
@@ -271,6 +341,7 @@ void PythonEmitter::emitAction(const SarlAction &action) {
     std::string params = "self";
     for (const auto &p : action.params) {
         params += ", " + mangle(p.name);
+        varTypes_[p.name] = normalizeType(lastName(p.type));
         if(p.defaultValue){
             params += "=" + expr(*p.defaultValue);
         }
@@ -311,6 +382,9 @@ std::string PythonEmitter::expr(const Expression &e) {
     }
     if (auto n = dynamic_cast<const IntLiteral *>(&e)){
         return std::to_string(n->value);
+    }
+    if (auto d = dynamic_cast<const DoubleLiteral *>(&e)) {
+        return d->text;
     }
     if (auto a = dynamic_cast<const Assign *>(&e)){
         return expr(*a->target) + " = " + expr(*a->value);
@@ -378,6 +452,19 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return "-" + operand(*u->right, 7, false);
     }
+    if (auto c = dynamic_cast<const Cast *>(&e)) {
+        const std::string &t = c->type;
+        std::string inner = expr(*c->left);
+        if (t == "Integer" || t == "int" || t == "Long" || t == "long")
+            return "int(" + inner + ")";
+        if (t == "Double" || t == "double" || t == "Float" || t == "float") 
+            return "float(" + inner + ")";
+        if (t == "String") 
+            return "str(" + inner + ")";
+        if (t == "Boolean" || t == "boolean") 
+            return "bool(" + inner + ")";
+        return inner;
+    }
     if (auto mc = dynamic_cast<const MethodCall *>(&e)) {
         return expr(*mc->object) + "." + mc->methodName + "(" + joinArgs(mc->args) + ")";
     }
@@ -421,7 +508,11 @@ std::string PythonEmitter::expr(const Expression &e) {
         std::string l = operand(*r->left, 5, false);
         std::string h = operand(*r->right, 5, false);
         if (!r->exclusive) {
-            h += " + 1";
+            if (auto lit = dynamic_cast<const IntLiteral *>(r->right.get())) {
+                h = std::to_string(lit->value + 1);
+            } else {
+                h += " + 1";
+            }
         }
         return "range(" + l + ", " + h + ")";
     }
@@ -465,13 +556,16 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
     }
     if (auto d = dynamic_cast<const LocalVarDecl *>(&stmt)) {
         // LocalVarDecl:
-        std::string s = expr(*d->init);
+        std::string s = initValue(d->type, *d->init);
         flushPending();
         line(mangle(d->name) + " = " + s);
-        std::string t = guessType(d->type,d->init);
-            if (!t.empty()) {
-                varTypes_[d->name] = t;
-            }
+        std::string t = guessType(d->type, d->init);
+        if (t.empty()) {
+            t = typeOf(*d->init);
+        }
+        if (!t.empty()) {
+            varTypes_[d->name] = normalizeType(t);
+        }
         return;
     }
     if (auto w = dynamic_cast<const WhileStatement *>(&stmt)) {

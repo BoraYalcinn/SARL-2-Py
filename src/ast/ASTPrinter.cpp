@@ -42,12 +42,14 @@ static std::string str(const std::shared_ptr<Expression> &e) {
 
     if (auto *x = dynamic_cast<Identifier *>(p)) return x->name;
     if (auto *x = dynamic_cast<IntLiteral *>(p)) return std::to_string(x->value);
+    if (auto *x = dynamic_cast<DoubleLiteral *>(p)) return x->text;
     if (auto *x = dynamic_cast<StringLiteral *>(p)) return "\"" + x->value + "\"";
     if (auto *x = dynamic_cast<BoolLiteral *>(p)) return x->value ? "true" : "false";
     if (auto *x = dynamic_cast<FieldAccess *>(p)) return str(x->object) + "." + x->fieldName;
     if (auto *x = dynamic_cast<Postfix *>(p)) return x->op + str(x->right);
     if (auto *x = dynamic_cast<Prefix *>(p)) return str(x->left) + x->op;
     if (auto *x = dynamic_cast<Unary *>(p)) return x->op+ str(x->right);
+    if (auto *x = dynamic_cast<Cast *>(p)) return "(" + str(x->left) + " as " + x->type + ")";
     if (auto *x = dynamic_cast<Range *>(p)) return "(" + str(x->left) + (x->exclusive ? "..<" : "..") + str(x->right) + ")";
     if (auto *x = dynamic_cast<FunctionCall *>(p)) {
         std::string s = x->functionName + "(";
