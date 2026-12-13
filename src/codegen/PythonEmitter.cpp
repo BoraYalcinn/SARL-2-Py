@@ -134,6 +134,27 @@ std::string PythonEmitter::typeOf(const Expression &e) {
     return "";
 }
 
+// widening int -> double is done for the user, narrowing double -> int is an error
+// (SARL requires an explicit 'as int').
+std::string PythonEmitter::initValue(const std::optional<QualifiedName> &declared, const Expression &init) {
+    std::string s = expr(init);
+    if (!declared) {
+        return s;
+    }
+    std::string want = normalizeType(lastName(*declared));
+    std::string have = typeOf(init);
+    if (want == "double" && have == "int") {
+        if (dynamic_cast<const IntLiteral *>(&init)) {
+            return s + ".0";
+        }
+        return "float(" + s + ")";
+    }
+    if (want == "int" && have == "double") {
+        throw std::runtime_error("narrowing conversion from double to int needs an explicit cast (use 'as int')");
+    }
+    return s;
+}
+
 std::string PythonEmitter::operand(const Expression &child, int parentPrec, bool isRight) {
     std::string s = expr(child);
     int p = precedence(child);
@@ -282,7 +303,7 @@ void PythonEmitter::emitFieldInit(const std::vector<std::shared_ptr<SarlField>> 
     line("super().__init__()");
     for (const auto &f : fields) {
         if (f->init) {
-            line("self." + mangle(f->name) + " = " + expr(*f->init));
+            line("self." + mangle(f->name) + " = " + initValue(f->type, *f->init));
         } else {
             line("self." + mangle(f->name) + " = None");
         }
@@ -522,7 +543,7 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
     }
     if (auto d = dynamic_cast<const LocalVarDecl *>(&stmt)) {
         // LocalVarDecl:
-        std::string s = expr(*d->init);
+        std::string s = initValue(d->type, *d->init);
         flushPending();
         line(mangle(d->name) + " = " + s);
         std::string t = guessType(d->type, d->init);

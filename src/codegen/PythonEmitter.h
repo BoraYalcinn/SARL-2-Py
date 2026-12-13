@@ -74,4 +74,5 @@ class PythonEmitter{
         void emitSkill(const SkillDecl &skill);
         void emitBehavior(const BehaviorDecl &behavior);
         std::string typeOf(const Expression &e);
+        std::string initValue(const std::optional<QualifiedName> &declared, const Expression &init);
 };

@@ -1,0 +1,9 @@
+agent A {
+    var d : double = 5
+    on Initialize {
+        var n = 3
+        var e : double = n
+        var f : double = 2.5
+        var g : int = f as int
+    }
+}
