@@ -42,6 +42,7 @@ static std::string str(const std::shared_ptr<Expression> &e) {
 
     if (auto *x = dynamic_cast<Identifier *>(p)) return x->name;
     if (auto *x = dynamic_cast<IntLiteral *>(p)) return std::to_string(x->value);
+    if (auto *x = dynamic_cast<DoubleLiteral *>(p)) return x->text;
     if (auto *x = dynamic_cast<StringLiteral *>(p)) return "\"" + x->value + "\"";
     if (auto *x = dynamic_cast<BoolLiteral *>(p)) return x->value ? "true" : "false";
     if (auto *x = dynamic_cast<FieldAccess *>(p)) return str(x->object) + "." + x->fieldName;

@@ -134,6 +134,10 @@ struct IntLiteral : Expression{
     int value;
 };
 
+struct DoubleLiteral : Expression{
+    std::string text;
+};
+
 struct StringLiteral : Expression{
     std::string value;
 };

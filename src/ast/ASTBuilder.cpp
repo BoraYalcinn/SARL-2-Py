@@ -149,6 +149,12 @@ std::any ASTBuilder::visitPrimary(SARLParser::PrimaryContext *context) {
         return std::shared_ptr<Expression>(node);
     }
 
+    if (context->DOUBLE()) {
+        auto node = std::make_shared<DoubleLiteral>();
+        node->text = context->DOUBLE()->getText();
+        return std::shared_ptr<Expression>(node);
+    }
+
     if (context->STRING()) {
         auto node = std::make_shared<StringLiteral>();
         std::string text = context->STRING()->getText();

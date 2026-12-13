@@ -1,0 +1,9 @@
+agent A {
+    var x = 3.14
+    on Initialize {
+        var y = x * 2.5
+        for (i : 0..2) {
+            y = y + 1.5
+        }
+    }
+}

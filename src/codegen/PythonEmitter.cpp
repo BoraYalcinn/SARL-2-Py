@@ -312,6 +312,9 @@ std::string PythonEmitter::expr(const Expression &e) {
     if (auto n = dynamic_cast<const IntLiteral *>(&e)){
         return std::to_string(n->value);
     }
+    if (auto d = dynamic_cast<const DoubleLiteral *>(&e)) {
+        return d->text;
+    }
     if (auto a = dynamic_cast<const Assign *>(&e)){
         return expr(*a->target) + " = " + expr(*a->value);
     }
