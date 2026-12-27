@@ -43,10 +43,14 @@ class Agent:
             raise RuntimeError("no skill installed for " + cap.__name__)
         return skills[cap]
 
-
 class Logging:
-    loggingName = "Test2 Agent"
+    @property
+    def loggingName(self):
+        return getattr(self, "_loggingName", type(self).__name__)
 
+    @loggingName.setter
+    def loggingName(self, value):
+        self._loggingName = value
     def info(self,message):
         print(f"[{self.loggingName}] {message}")
 
@@ -94,30 +98,3 @@ def run(agent_class):
     agent._dispatch(Initialize())
     agent._done.wait()
 
-"""
-=== First Test ===
-
-class Test(Agent):
-    def on_Initialize(self):
-        print("Successfully Initialized!")
-
-Test()._dispatch(Initialize()) # output should be "Successfully initialized"
-Test()._dispatch(Destroy()) # output shoulde be nothing
-
-=== Second Test ===
-
-class Test2(Agent,Logging):
-    def on_Initialize(self):
-        self.loggingName = "Test2 Agent"
-        self.info("Hello!")
-
-Test2()._dispatch(Initialize()) # output should be [Test2 Agent] Hello!
-
-=== Third Test ===
-
-class Test3(Agent, Schedules):
-    def on_Initialize(self):
-        self.in_(1000, lambda : print("1 second has passed")) # output should be 1 second has passed
-
-Test3()._dispatch(Initialize())
-"""
