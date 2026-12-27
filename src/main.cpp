@@ -37,7 +37,6 @@ int main(int argc, char **argv) {
   ASTBuilder builder;
   FileToBeCompiled file = std::any_cast<FileToBeCompiled>(builder.visit(tree));
 
-  std::vector<std::string> used = {"Lifecycle", "Schedules", "Logging"};
   CapacityRegistry reg;
   registerCoreApi(reg);
   PythonEmitter emitter(std::cout, reg);
