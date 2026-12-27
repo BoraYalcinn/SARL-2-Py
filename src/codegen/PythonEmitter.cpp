@@ -440,10 +440,10 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return py;
     }
-    if (auto po = dynamic_cast<const Postfix *>(&e)){
+    if (auto po = dynamic_cast<const Prefix *>(&e)){
         return po->op + expr(*po->right);
     }
-    if (auto pr = dynamic_cast<const Prefix *>(&e)){
+    if (auto pr = dynamic_cast<const Postfix *>(&e)){
         return  expr(*pr->left) + pr->op;
     }
     if (auto u = dynamic_cast<const Unary *>(&e)) {
@@ -540,11 +540,11 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
     if (auto es = dynamic_cast<const ExpressionStatement *>(&stmt)) {
         // ExpressionStatement:
         const Expression &x = *es->expr;
-        if (auto po = dynamic_cast<const Postfix *>(&x)) {
+        if (auto po = dynamic_cast<const Prefix *>(&x)) {
             line(expr(*po->right) + (po->op == "++" ? " += 1" : " -= 1"));
             return;
         }
-        if (auto pr = dynamic_cast<const Prefix *>(&x)) {
+        if (auto pr = dynamic_cast<const Postfix *>(&x)) {
             line(expr(*pr->left) + (pr->op == "++" ? " += 1" : " -= 1"));
             return;
         }

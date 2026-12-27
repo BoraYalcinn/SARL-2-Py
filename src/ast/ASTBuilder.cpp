@@ -57,15 +57,15 @@ std::any ASTBuilder::visitFieldAccess(SARLParser::FieldAccessContext *context) {
     return std::shared_ptr<Expression>(node);
 }
 
-std::any ASTBuilder::visitPostfix(SARLParser::PostfixContext *context){
-    auto node = std::make_shared<Postfix>();
+std::any ASTBuilder::visitPrefix(SARLParser::PrefixContext *context){
+    auto node = std::make_shared<Prefix>();
     node->right = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
     node->op = context->op->getText();
     return std::shared_ptr<Expression>(node);
 }
 
-std::any ASTBuilder::visitPrefix(SARLParser::PrefixContext *context){
-    auto node = std::make_shared<Prefix>();
+std::any ASTBuilder::visitPostfix(SARLParser::PostfixContext *context){
+    auto node = std::make_shared<Postfix>();
     node->left = std::any_cast<std::shared_ptr<Expression>>(visit(context->expression()));
     node->op = context->op->getText();
     return std::shared_ptr<Expression>(node);
