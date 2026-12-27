@@ -36,3 +36,8 @@ jobs:
         # that unrestricted --parallel (one cc1plus per core) exceeds the
         # runner's RAM and gets a compiler process OOM-killed mid-build.
         run: cmake --build build --parallel 2
+
+
+      - name: Integration tests
+        # Fails the job if any generated .py differs from its expected file.
+        run: bash tests/integration/run.sh
