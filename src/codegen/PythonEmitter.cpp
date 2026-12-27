@@ -440,11 +440,8 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return py;
     }
-    if (auto po = dynamic_cast<const Prefix *>(&e)){
-        return po->op + expr(*po->right);
-    }
-    if (auto pr = dynamic_cast<const Postfix *>(&e)){
-        return  expr(*pr->left) + pr->op;
+    if (dynamic_cast<const Prefix *>(&e) || dynamic_cast<const Postfix *>(&e)) {
+        throw std::runtime_error("unsupported: ++/-- inside an expression (use it as a statement)");
     }
     if (auto u = dynamic_cast<const Unary *>(&e)) {
         if (u->op == "!") {
@@ -540,12 +537,12 @@ void PythonEmitter::emitStatement(const Statement &stmt) {
     if (auto es = dynamic_cast<const ExpressionStatement *>(&stmt)) {
         // ExpressionStatement:
         const Expression &x = *es->expr;
-        if (auto po = dynamic_cast<const Prefix *>(&x)) {
-            line(expr(*po->right) + (po->op == "++" ? " += 1" : " -= 1"));
+        if (auto pre = dynamic_cast<const Prefix *>(&x)) {
+            line(expr(*pre->right) + (pre->op == "++" ? " += 1" : " -= 1"));
             return;
         }
-        if (auto pr = dynamic_cast<const Postfix *>(&x)) {
-            line(expr(*pr->left) + (pr->op == "++" ? " += 1" : " -= 1"));
+        if (auto post = dynamic_cast<const Postfix *>(&x)) {
+            line(expr(*post->left) + (post->op == "++" ? " += 1" : " -= 1"));
             return;
         }
 
