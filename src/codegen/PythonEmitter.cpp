@@ -440,11 +440,8 @@ std::string PythonEmitter::expr(const Expression &e) {
         }
         return py;
     }
-    if (auto pre = dynamic_cast<const Prefix *>(&e)){
-        return pre->op + expr(*pre->right);
-    }
-    if (auto post = dynamic_cast<const Postfix *>(&e)){
-        return  expr(*post->left) + post->op;
+    if (dynamic_cast<const Prefix *>(&e) || dynamic_cast<const Postfix *>(&e)) {
+        throw std::runtime_error("unsupported: ++/-- inside an expression (use it as a statement)");
     }
     if (auto u = dynamic_cast<const Unary *>(&e)) {
         if (u->op == "!") {
