@@ -67,12 +67,12 @@ struct FieldAccess : Expression{
     std::string fieldName;
 };
 
-struct  Postfix : Expression{
+struct  Prefix : Expression{
     std::string op;
     std::shared_ptr<Expression> right; 
 };
 
-struct Prefix : Expression{
+struct Postfix : Expression{
     std::string op;
     std::shared_ptr<Expression> left;
 };
