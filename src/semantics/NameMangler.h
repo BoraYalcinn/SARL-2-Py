@@ -24,4 +24,7 @@ the target system accepts it. Here, `in` (reserved in Python) becomes `in_`.
 
 */
 
+/*
+AI use: none in the code. Written by me; Claude only answered conceptual questions (see README, "Use of AI").
+*/
 std::string mangle(const std::string &name);

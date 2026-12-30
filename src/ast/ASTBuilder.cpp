@@ -4,7 +4,7 @@
 reading from the SARL code and then thanks to our visit implementations it will fill out the
  structs we've implemented before in node.h !
 
-
+    AI use: none in the code. Written by me; Claude only answered conceptual questions (see README, "Use of AI").
 
 */
 #include "ASTBuilder.h"

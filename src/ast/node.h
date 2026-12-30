@@ -32,6 +32,8 @@ time coding just structs ? Well yes... Its an important part of our ASTBuilder a
 and not like an actual dictionary that our c++ code can just look an understand in order to make that happen we need to create structs so we can create our
 own definitions of what ANTLR produced.
 
+AI use: none in the code. Written by me; Claude only answered conceptual questions (see README, "Use of AI").
+
 */
 #pragma once
 #include <optional>
