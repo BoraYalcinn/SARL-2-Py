@@ -23,6 +23,10 @@ Notes
       ("io.sarl.api.core.Logging" -> "Logging"), because Python does not need the package.
 */
 
+/*** 
+AI use: written by me but most of the snippets suggested by Claude in a web chat are used, adapted and tested by me (see README, "Use of AI").
+*/
+
 PythonEmitter::PythonEmitter(std::ostream &out, const CapacityRegistry &registry) : out_(out),registry_(registry){}
 
 

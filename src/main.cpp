@@ -11,6 +11,9 @@
 #include "semantics/CapacityRegistry.h"
 #include "codegen/PythonEmitter.h"
 
+/*
+AI use: none in the code. Written by me; Claude only answered conceptual questions (see README, "Use of AI").
+*/
 
 int main(int argc, char **argv) {
   if (argc < 2) {

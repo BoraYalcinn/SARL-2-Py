@@ -1,3 +1,6 @@
+/*
+AI use: written by me but most of the snippets suggested by Claude  in a web chat are used, adapted and tested by me (see README, "Use of AI").
+*/
 #include "CoreApi.h"
 
 void registerCoreApi(CapacityRegistry &registry) {

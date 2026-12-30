@@ -1,3 +1,6 @@
+/*
+AI use: none in the code. Written by me; Claude only answered conceptual questions (see README, "Use of AI").
+*/
 #include "ASTPrinter.h"
 
 #include <string>
